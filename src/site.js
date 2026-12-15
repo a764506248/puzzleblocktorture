@@ -1,6 +1,8 @@
 import { sitePages } from './site-pages.js'
 import { lessons, topics } from './lessons.js'
 export const origin = 'https://puzzleblocktorture.dpdns.org'
+// Keep crawlers on the reachable deployment until the custom domain serves HTTPS.
+export const socialOrigin = 'https://puzzleblocktorture.764506248.workers.dev'
 export const gameUrl = 'https://aaffffffffff123-lang.github.io/block-puzzle/'
 export const pages = [
   'play',

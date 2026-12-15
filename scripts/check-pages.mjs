@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { origin, pages, pathFor, languages, localesFor, readRoute } from '../src/site.js'
+import { origin, socialOrigin, pages, pathFor, languages, localesFor, readRoute } from '../src/site.js'
 
 const sitemap = await readFile('dist/sitemap.xml', 'utf8')
 const robots = await readFile('dist/robots.txt', 'utf8')
@@ -61,7 +61,13 @@ for (const page of pages) {
       assert.ok(desc.replaceAll('&amp;', '&').length <= 160, desc)
     }
     const x = new URL(html.match(/href="(https:\/\/x.com\/intent\/tweet[^"]+)"/)[1].replaceAll('&amp;', '&'))
-    assert.equal(x.searchParams.get('url'), url)
+    assert.equal(x.searchParams.get('url'), socialOrigin + path + '?card=2')
+    assert.ok(head.includes(`<meta property="og:url" content="${socialOrigin + path}">`), path)
+    assert.ok(head.includes('<meta name="twitter:card" content="summary_large_image">'), path)
+    for (const tag of ['name="twitter:image"', 'property="og:image"']) {
+      assert.equal(head.split(`<meta ${tag} `).length, 2, path)
+      assert.ok(head.includes(`<meta ${tag} content="${socialOrigin}/preview.png">`), path)
+    }
     for (const [, href] of html.matchAll(/<a [^>]*href="(\/[^"]*)"/g)) {
       const target = new URL(href, origin).pathname
       assert.ok(readRoute(target).valid, path + ' links to ' + target)
@@ -96,5 +102,7 @@ assert.deepEqual([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => ma
 for (const path of links) assert.ok(urls.includes(origin + path), 'Broken link ' + path)
 for (const url of urls) assert.ok(links.has(new URL(url).pathname), 'No links in the same language to ' + url)
 const image = await readFile('dist/preview.png')
+assert.equal(image.subarray(0, 8).toString('hex'), '89504e470d0a1a0a')
+assert.ok(image.length < 5_000_000)
 assert.deepEqual([image.readUInt32BE(16), image.readUInt32BE(20)], [1200, 630])
 console.log('Verified metadata, content and sitemap for ' + urls.length + ' pages.')

@@ -2,7 +2,17 @@ import { createServer } from 'vite'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { pathFor, origin, gameUrl, pages, metadata, translate, languages, localesFor } from './src/site.js'
+import {
+  pathFor,
+  origin,
+  socialOrigin,
+  gameUrl,
+  pages,
+  metadata,
+  translate,
+  languages,
+  localesFor,
+} from './src/site.js'
 
 import { topics } from './src/lessons.js'
 const template = await readFile('dist/index.html', 'utf8')
@@ -30,7 +40,7 @@ try {
       const canonical = origin + path
       const { code: lang, og } = languages[locale]
       const { title, description } = metadata(route, locale)
-      const image = origin + '/preview.png'
+      const image = socialOrigin + '/preview.png'
       const siteId = origin + '/#site'
       const graph = [
         {
@@ -123,16 +133,18 @@ try {
     <meta property="og:type" content="${topics.includes(route) ? 'article' : 'website'}">
     <meta property="og:locale" content="${og}">
     <meta property="og:site_name" content="Puzzle Tower">
-    <meta property="og:url" content="${canonical}">
+    <meta property="og:url" content="${socialOrigin + path}">
     <meta property="og:image" content="${image}">
+    <meta property="og:image:type" content="image/png">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="${alt}">
-    <meta name="twitter:image:alt" content="${alt}">
     <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:site" content="@jinxinlr">
     <meta name="twitter:title" content="${escape(title)}">
     <meta name="twitter:description" content="${escape(description)}">
     <meta name="twitter:image" content="${image}">
+    <meta name="twitter:image:alt" content="${alt}">
     <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replaceAll('<', '\\u003c')}</script>`
       const body = renderToString(createElement(App, { route, locale }))
       const html = template

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Link2, Check } from 'lucide-react'
-import { origin, pathFor, metadata } from './site'
+import { socialOrigin, pathFor, metadata } from './site'
 
 export function shareUrl(route, locale, params, base) {
   const url = new URL(pathFor(route, locale), base)
@@ -42,7 +42,10 @@ export function AuthorLink({ t }) {
 }
 
 export function XLink({ text, url, t }) {
-  const intent = 'https://x.com/intent/tweet?' + new URLSearchParams({ text, url })
+  const target = new URL(url)
+  // Give X a fresh URL for pages previously cached without an image.
+  if (target.origin === socialOrigin) target.searchParams.set('card', '2')
+  const intent = 'https://x.com/intent/tweet?' + new URLSearchParams({ text, url: target.href })
   return (
     <a className="x-link" href={intent} target="_blank" rel="nofollow noopener noreferrer">
       <XMark />
@@ -52,7 +55,7 @@ export function XLink({ text, url, t }) {
 }
 
 export function ShareBar({ route, locale, t }) {
-  const [url, setUrl] = useState(origin + pathFor(route, locale))
+  const [url, setUrl] = useState(socialOrigin + pathFor(route, locale))
   const [state, setState] = useState('')
   useEffect(() => {
     setUrl(shareUrl(route, locale, new URLSearchParams(location.search), location.origin))
