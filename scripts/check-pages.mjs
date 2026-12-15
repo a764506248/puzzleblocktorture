@@ -4,6 +4,9 @@ import { origin, pages, pathFor, languages, localesFor, readRoute } from '../src
 
 const sitemap = await readFile('dist/sitemap.xml', 'utf8')
 const robots = await readFile('dist/robots.txt', 'utf8')
+const publisher = 'pub-7364989598245798'
+const ads = await readFile('dist/ads.txt', 'utf8')
+assert.ok(ads.split(/\r?\n/).includes(`google.com, ${publisher}, DIRECT, f08c47fec0942fa0`))
 assert.ok(robots.includes('Sitemap: ' + origin + '/sitemap.xml'))
 const titles = new Set()
 const urls = []
@@ -15,6 +18,19 @@ for (const page of pages) {
     const url = origin + path
     urls.push(url)
     const html = await readFile('dist' + path + (path.endsWith('/') ? 'index.html' : '.html'), 'utf8')
+    const head = html.split('</head>')[0]
+    assert.equal(head.match(/name="google-adsense-account"/g)?.length, 1, path)
+    assert.ok(head.includes(`name="google-adsense-account" content="ca-${publisher}"`), path)
+    const scripts = head.match(/<script\b[^>]*adsbygoogle\.js[^>]*>/g) || []
+    assert.equal(scripts.length, 1, path)
+    assert.ok(
+      scripts[0].includes(
+        `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-${publisher}"`,
+      ),
+      path,
+    )
+    assert.match(scripts[0], /\sasync\b/)
+    assert.match(scripts[0], /crossorigin="anonymous"/)
     const title = html.match(/<title>([^<]+)<\/title>/)?.[1]
     assert.ok(title && !titles.has(title), 'Missing or duplicate title at ' + path)
     titles.add(title)
@@ -34,7 +50,7 @@ for (const page of pages) {
     assert.equal(x.searchParams.get('url'), url)
     for (const [, href] of html.matchAll(/<a [^>]*href="(\/[^"]*)"/g)) {
       const target = new URL(href, origin).pathname
-      if (locale === 'zh' && !localesFor(page).some(key => href === pathFor(page, key)))
+      if (locale === 'zh' && !localesFor(page).some((key) => href === pathFor(page, key)))
         assert.ok(target.startsWith('/zh/'), path + ' links to ' + target)
       if (target !== path) links.add(target)
     }
