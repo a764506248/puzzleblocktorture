@@ -1,0 +1,68 @@
+import React, { useEffect, useState } from 'react'
+import { Link2, Check } from 'lucide-react'
+import { origin, pathFor, metadata } from './site'
+
+export function shareUrl(route, locale, params, base) {
+  const url = new URL(pathFor(route, locale), base)
+  if (route === 'daily') {
+    const room = params.get('room')
+    if (/^[0-9a-f]{8}$/.test(room)) url.searchParams.set('room', room)
+    if (['4', '5'].includes(params.get('size'))) url.searchParams.set('size', params.get('size'))
+  }
+  return url.href
+}
+
+export function XLink({ text, url, t }) {
+  const intent = 'https://x.com/intent/tweet?' + new URLSearchParams({ text, url })
+  return (
+    <a className="x-link" href={intent} target="_blank" rel="nofollow noopener noreferrer">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
+        <path d="M18.9 2H22l-7.3 8.4L23.2 22h-6.7l-5.3-7-6.1 7H2l7.7-8.9L1.5 2h6.9l4.8 6.4L18.9 2Zm-1.2 18h1.8L7.4 3.9h-2Z" />
+      </svg>
+      {t('Share on X', '分享到 X', 'X でシェア', 'X에 공유')}
+    </a>
+  )
+}
+
+export function ShareBar({ route, locale, t }) {
+  const [url, setUrl] = useState(origin + pathFor(route, locale))
+  const [state, setState] = useState('')
+  useEffect(() => {
+    setUrl(shareUrl(route, locale, new URLSearchParams(location.search), location.origin))
+  }, [route, locale])
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(url)
+      setState('copied')
+    } catch {
+      setState('manual')
+    }
+  }
+  return (
+    <div className="social-row">
+      <XLink text={metadata(route, locale).title} url={url} t={t} />
+      <button onClick={copy}>
+        {state === 'copied' ? (
+          <>
+            <Check size={16} />
+            {t('Copied!', '已复制', 'コピーしました', '복사 완료')}
+          </>
+        ) : (
+          <>
+            <Link2 size={17} />
+            {t('Copy link', '复制链接', 'リンクをコピー', '링크 복사')}
+          </>
+        )}
+      </button>
+      {state === 'manual' && (
+        <input
+          aria-label={t('Page link', '页面链接', 'ページのリンク', '페이지 링크')}
+          value={url}
+          readOnly
+          autoFocus
+          onFocus={(e) => e.target.select()}
+        />
+      )}
+    </div>
+  )
+}

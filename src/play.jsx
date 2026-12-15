@@ -15,11 +15,12 @@ import {
 } from 'lucide-react'
 import { Pixel, trophy } from './art'
 import { puzzle, boardOf, move, cut, split, complete, fits, hint } from './puzzle'
+import { XLink } from './social'
 import './play.css'
 import { challengeBoard } from './challenge'
 import { useChallenge, DailyHeader, DailyResult, DailyTimes, Themes } from './daily'
 
-const colors = [
+export const colors = [
   ['#ff9ba8', '#d5627b', '#ffd4c7'],
   ['#63dcb6', '#249d92', '#aaffd7'],
   ['#ffca5b', '#db8834', '#ffeb95'],
@@ -622,6 +623,14 @@ export function Game({ daily, t, chime }) {
                       <ArrowRight size={19} />
                     </button>
                   )}
+                  <XLink
+                    t={t}
+                    text={t(
+                      `I cleared Puzzle Tower Practice level ${level} in ${moves} moves!`,
+                      `我用 ${moves} 步通过了方块拼图练习第 ${level} 关！`,
+                    )}
+                    url={location.origin + t('/practice', '/zh/practice')}
+                  />
                   <a href={t('/leaderboard?mode=practice', '/zh/leaderboard?mode=practice')}>
                     <Trophy size={18} />
                     {t('Submit score', '提交成绩')}

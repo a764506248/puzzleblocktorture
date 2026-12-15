@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
-import { readRoute, pathFor, translate, metadata } from './site'
+import { readRoute, pathFor, translate, metadata, languages, localesFor } from './site'
+import { Lesson } from './lesson'
+import { topics } from './lessons'
 import { PageDetails } from './info'
 import {
   BookOpen,
@@ -32,10 +34,11 @@ import { Avatar, crown, Landscape, Medal, pad, Pixel, trophy } from './art'
 import { Original } from './original'
 import { playerToken } from './player'
 import { Daily, Game, Guide } from './play'
+import { XLink } from './social'
 import { saveCard } from './share'
 
 const current = readRoute(typeof location === 'undefined' ? '/' : location.pathname)
-const t = translate(current.zh)
+const t = translate(current.locale)
 const devices = { Desktop: Monitor, Mobile: Smartphone, Chromebook: Laptop }
 const deviceName = (d) => ({ Desktop: t('Desktop', '电脑'), Mobile: t('Mobile', '手机') })[d] ?? d
 const userAgent = globalThis.navigator?.userAgent || ''
@@ -63,12 +66,12 @@ export function chime(win = false) {
     osc.stop(start + 0.19)
   })
 }
-function Header({ route, zh, t }) {
+function Header({ route, locale, t }) {
   const pages = [
-    ['play', Gamepad2, t('Play', '开始游戏')],
-    ['daily', CalendarDays, t('Daily', '每日挑战')],
-    ['leaderboard', Trophy, t('Leaderboard', '排行榜')],
-    ['guide', BookOpen, t('How to Play', '玩法说明')],
+    ['play', Gamepad2, t('Play', '开始游戏', 'プレイ', '플레이')],
+    ['daily', CalendarDays, t('Daily', '每日挑战', 'デイリー', '오늘의 도전')],
+    ['leaderboard', Trophy, t('Leaderboard', '排行榜', 'ランキング', '순위')],
+    ['guide', BookOpen, t('How to Play', '玩法说明', '遊び方', '게임 방법')],
   ]
   const [sound, setSound] = useState(true)
   const [query, setQuery] = useState('')
@@ -92,7 +95,7 @@ function Header({ route, zh, t }) {
   return (
     <header>
       <div className="bar">
-        <a href={pathFor('play', zh)} className="logo">
+        <a href={pathFor('play', locale)} className="logo">
           <img width="40" src="/blocks.svg" alt="" />
           <span>
             Puzzle <b>Tower</b>
@@ -100,7 +103,7 @@ function Header({ route, zh, t }) {
         </a>
         <nav>
           {pages.map(([key, Icon, label]) => (
-            <a key={key} aria-current={route === key ? 'page' : undefined} href={pathFor(key, zh)}>
+            <a key={key} aria-current={route === key ? 'page' : undefined} href={pathFor(key, locale)}>
               <Icon size={20} />
               {label}
             </a>
@@ -124,24 +127,21 @@ function Header({ route, zh, t }) {
           <div className="lang" ref={menu}>
             <button aria-expanded={open} onClick={() => setOpen(!open)}>
               <Globe size={19} />
-              {t('EN', '中文')}
+              {t('EN', '中文', '日本語', '한국어')}
               <ChevronDown size={16} />
             </button>
             {open && (
               <div className="languages">
-                {[
-                  ['en', 'English'],
-                  ['zh', '简体中文'],
-                ].map(([key, label]) => (
-                  <button
+                {localesFor(route).map((key) => (
+                  <a
                     key={key}
-                    onClick={() => {
-                      location.assign(pathFor(route, key === 'zh') + query)
-                    }}
+                    href={pathFor(route, key) + query}
+                    hrefLang={languages[key].code}
+                    lang={languages[key].code}
                   >
-                    {label}
-                    {key === t('en', 'zh') && <Check size={16} />}
-                  </button>
+                    {languages[key].name}
+                    {key === locale && <Check size={16} />}
+                  </a>
                 ))}
               </div>
             )}
@@ -172,10 +172,10 @@ function ScoreForm({ onSubmit, busy, notice }) {
     >
       <h2>
         <Pixel rows={pad} size={35} />
-        {t('Submit Your Score', '提交成绩')}
+        {t('Submit Your Score', '提交成绩', 'スコアを登録', '기록 등록')}
       </h2>
       <label>
-        {t('Nickname', '昵称')}
+        {t('Nickname', '昵称', 'ニックネーム', '닉네임')}
         <input
           required
           name="nickname"
@@ -280,6 +280,11 @@ function Share({ rows, close }) {
           <Download size={20} />
           {t('Download PNG', '下载 PNG 图片')}
         </button>
+        <XLink
+          text={t('Can you beat the top level on Puzzle Tower?', '来挑战方块拼图高塔排行榜！')}
+          url={location.origin + pathFor('leaderboard', current.locale)}
+          t={t}
+        />
         {failed && <p>{t('Unable to save the image. Please retry.', '保存失败，请重试。')}</p>}
       </section>
     </dialog>
@@ -495,22 +500,24 @@ function Board() {
     </main>
   )
 }
-export function App({ route, zh }) {
-  const t = translate(zh)
+export function App({ route, locale }) {
+  const t = translate(locale)
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
   return (
     <>
-      <Header {...{ route, zh, t }} />
+      <Header {...{ route, locale, t }} />
       <div className="stage">
         <Landscape />
         {route === 'play' ? (
           <Original t={t} />
         ) : route === 'guide' ? (
           <Guide t={t} />
+        ) : topics.includes(route) ? (
+          <Lesson {...{ route, locale, t }} />
         ) : !mounted ? (
           <main className="loading-page">
-            <h1>{metadata(route, zh).title.split(' | ')[0]}</h1>
+            <h1>{metadata(route, locale).title.split(' | ')[0]}</h1>
           </main>
         ) : route === 'daily' ? (
           <Daily t={t} chime={chime} />
@@ -520,22 +527,22 @@ export function App({ route, zh }) {
           <Board />
         )}
       </div>
-      <PageDetails {...{ route, zh, t }} />
+      <PageDetails {...{ route, locale, t }} />
     </>
   )
 }
 
 if (typeof document !== 'undefined') {
   const root = document.querySelector('#root')
-  const { route, zh } = current
+  const { route, locale } = current
   if (route === 'play' && new URLSearchParams(location.search).get('mode') === 'practice') {
-    location.replace(pathFor('practice', zh))
+    location.replace(pathFor('practice', locale))
   } else if (current.valid) {
-    const app = <App route={route} zh={zh} />
+    const app = <App route={route} locale={locale} />
     if (root.hasChildNodes()) hydrateRoot(root, app)
     else {
-      document.documentElement.lang = zh ? 'zh-CN' : 'en'
-      document.title = metadata(route, zh).title
+      document.documentElement.lang = languages[locale].code
+      document.title = metadata(route, locale).title
       createRoot(root).render(app)
     }
   }

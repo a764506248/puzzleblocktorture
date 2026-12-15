@@ -43,9 +43,13 @@ npm run dev
 
 ## 页面和评论
 
-首页的玩法图解、常见问题和作者信息位于游戏下方。每页底部都有 [Christmas Gift Box](https://christmasgiftbox.org/) 免费体验入口和独立的公开评论区。同一页面的中英文版共用评论。每条评论最多 500 个字符，同一浏览器标识的评论间隔为 30 秒。评论按时间倒序展示，每次读取 10 条。
+首页的玩法图解、常见问题和作者信息位于游戏下方。每页底部都有 [Christmas Gift Box](https://christmasgiftbox.org/) 免费体验入口和独立的公开评论区。同一页面的不同语言版本共用评论。每条评论最多 500 个字符，同一浏览器标识的评论间隔为 30 秒。评论按时间倒序展示，每次读取 10 条。
 
-构建命令会预渲染五个页面的中英文版本，并生成 `robots.txt` 和 `sitemap.xml`。正式网址在 [src/site.js](src/site.js) 的 `origin` 中设置为 `https://puzzleblocktorture.dpdns.org`。开发服务器使用客户端渲染，要检查预渲染 HTML 请运行下面的构建和启动命令。
+五个主页面和十篇专题攻略都有英文、简体中文版。首页还提供日文和韩文，进入未翻译的功能时使用英文。攻略由 [src/lessons.js](src/lessons.js) 管理，练习第 1、2、5、13 关的步骤图通过本站拼图引擎生成。首页默认进入 Play。
+
+页面、练习成绩、排行榜、每日用时和好友邀请可以分享到 X，需用户在 X 确认发布。分享使用当前站点地址，保留每日挑战的尺寸与房间参数。房间链接公开后，其他人也可以进入。
+
+构建命令会预渲染 32 个页面，校验标题、描述、规范网址、语言链接、站内链接和 X 分享入口，并生成 `robots.txt` 和 `sitemap.xml`。正式网址在 [src/site.js](src/site.js) 的 `origin` 中设置为 `https://puzzleblocktorture.dpdns.org`。开发服务器使用客户端渲染，要检查预渲染 HTML 请运行下面的构建和启动命令。
 
 ## Cloudflare Pages
 

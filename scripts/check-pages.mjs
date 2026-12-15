@@ -1,27 +1,49 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { origin, pages, pathFor } from '../src/site.js'
+import { origin, pages, pathFor, languages, localesFor, readRoute } from '../src/site.js'
 
 const sitemap = await readFile('dist/sitemap.xml', 'utf8')
 const robots = await readFile('dist/robots.txt', 'utf8')
 assert.ok(robots.includes('Sitemap: ' + origin + '/sitemap.xml'))
 const titles = new Set()
 const urls = []
-for (const zh of [false, true]) {
-  for (const page of pages) {
-    const path = pathFor(page, zh)
+const descriptions = new Set()
+const links = new Set()
+for (const page of pages) {
+  for (const locale of localesFor(page)) {
+    const path = pathFor(page, locale)
     const url = origin + path
     urls.push(url)
     const html = await readFile('dist' + path + (path.endsWith('/') ? 'index.html' : '.html'), 'utf8')
     const title = html.match(/<title>([^<]+)<\/title>/)?.[1]
     assert.ok(title && !titles.has(title), 'Missing or duplicate title at ' + path)
     titles.add(title)
-    assert.ok(html.includes('<html lang="' + (zh ? 'zh-CN' : 'en') + '">'), path)
+    assert.ok(html.includes('<html lang="' + languages[locale].code + '">'), path)
     assert.match(html, /<meta name="description" content="[^"]+">/)
     assert.ok(html.includes('<link rel="canonical" href="' + url + '">'), path)
-    for (const lang of ['en', 'zh-CN', 'x-default']) {
-      const href = origin + pathFor(page, lang === 'zh-CN')
-      assert.ok(html.includes('hreflang="' + lang + '" href="' + href + '"'), path)
+    const desc = html.match(/<meta name="description" content="([^"]+)">/)[1]
+    assert.ok(!descriptions.has(desc), path)
+    descriptions.add(desc)
+    const { route, locale: found, valid } = readRoute(path)
+    assert.ok(valid && route === page && found === locale, path)
+    if (locale === 'en') {
+      assert.ok(title.replaceAll('&amp;', '&').length <= 60, title)
+      assert.ok(desc.replaceAll('&amp;', '&').length <= 160, desc)
+    }
+    const x = new URL(html.match(/href="(https:\/\/x.com\/intent\/tweet[^"]+)"/)[1].replaceAll('&amp;', '&'))
+    assert.equal(x.searchParams.get('url'), url)
+    for (const [, href] of html.matchAll(/<a [^>]*href="(\/[^"]*)"/g)) {
+      const target = new URL(href, origin).pathname
+      if (locale === 'zh' && !localesFor(page).some(key => href === pathFor(page, key)))
+        assert.ok(target.startsWith('/zh/'), path + ' links to ' + target)
+      if (target !== path) links.add(target)
+    }
+    const item = sitemap.split('<url>').find((row) => row.startsWith('<loc>' + url + '</loc>'))
+    for (const key of [...localesFor(page), 'x-default']) {
+      const href = origin + pathFor(page, key === 'x-default' ? 'en' : key)
+      const lang = languages[key]?.code || key
+      const tag = 'hreflang="' + lang + '" href="' + href + '"'
+      assert.ok(html.includes(tag) && item.includes(tag), path)
     }
     const schema = JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1])
     assert.ok(
@@ -40,6 +62,8 @@ for (const zh of [false, true]) {
   }
 }
 assert.deepEqual([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]).sort(), urls.sort())
+for (const path of links) assert.ok(urls.includes(origin + path), 'Broken link ' + path)
+for (const url of urls) assert.ok(links.has(new URL(url).pathname), 'No links to ' + url)
 const image = await readFile('dist/preview.png')
 assert.deepEqual([image.readUInt32BE(16), image.readUInt32BE(20)], [1200, 630])
 console.log('Verified metadata, content and sitemap for ' + urls.length + ' pages.')

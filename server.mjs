@@ -49,13 +49,15 @@ async function handle(req, res) {
     }
     return send(await api(board, url, input))
   }
-  const { route, zh, valid } = readRoute(
+  const { route, locale, valid } = readRoute(
     url.pathname.replace(/\/index\.html$/, '/').replace(/\/how-to-play$/, '/guide'),
   )
-  const canonical = pathFor(route, zh)
+  const canonical = pathFor(route, locale)
   if (valid && url.pathname !== canonical) {
     const practice = route === 'play' && url.searchParams.get('mode') === 'practice'
-    return res.writeHead(301, { Location: practice ? pathFor('practice', zh) : canonical + url.search }).end()
+    return res
+      .writeHead(301, { Location: practice ? pathFor('practice', locale) : canonical + url.search })
+      .end()
   }
   if (route === 'daily' && url.searchParams.has('room')) res.setHeader('X-Robots-Tag', 'noindex,follow')
   if (vite && !['/sitemap.xml', '/robots.txt'].includes(url.pathname)) return vite.middlewares(req, res)

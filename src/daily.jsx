@@ -15,6 +15,7 @@ import { Avatar, Pixel, crown } from './art'
 import { challengeId, formatTime, streakCount } from './challenge'
 import { playerToken } from './player'
 import { saveDailyCard } from './share'
+import { XLink, shareUrl } from './social'
 import './daily.css'
 
 const utcToday = () => new Date().toISOString().slice(0, 10)
@@ -163,6 +164,11 @@ function ShareLink({ t, room, size, close }) {
           {copied ? t('Copied!', '已复制') : t('Copy link', '复制链接')}
         </button>
         {manual && <p>{t('Select and copy the link above.', '请手动复制上方链接。')}</p>}
+        <XLink
+          url={link}
+          t={t}
+          text={t(`Race me on this ${mode}×${mode} block puzzle!`, `来挑战我的 ${mode}×${mode} 方块拼图！`)}
+        />
         <a href={link}>{t('Play this challenge', '开始好友挑战')}</a>
       </section>
     </dialog>
@@ -342,7 +348,15 @@ export function DailyResult({ daily, moves }) {
     }
   }
   const title = room ? t('Friend Challenge', '好友挑战') : t('Daily Challenge', '每日挑战')
-  const shareText = [title, size + ' × ' + size, time, moves + t(' moves', ' 步'), location.href].join(' · ')
+  const url = shareUrl('daily', t('en', 'zh'), new URLSearchParams(location.search), location.origin)
+  const resultText = [
+    title,
+    room ? 'Puzzle Tower' : date + ' UTC',
+    size + ' × ' + size,
+    time,
+    moves + t(' moves', ' 步'),
+  ].join(' · ')
+  const shareText = resultText + ' · ' + url
   return (
     <>
       <p>
@@ -388,6 +402,7 @@ export function DailyResult({ daily, moves }) {
           <Download size={16} />
           {t('Save card', '保存成绩卡')}
         </button>
+        <XLink t={t} url={url} text={resultText} />
       </div>
       {manual && <input readOnly value={manual} onFocus={(e) => e.target.select()} />}
       <a href={t('/daily?size=', '/zh/daily?size=') + other + (room ? '&room=' + room : '')}>

@@ -54,7 +54,7 @@
 .intro-copy figcaption {
   margin-top: 10px;
 }
-.credit a {
+.learn p a {
   display: inline;
   color: #4355c7;
   text-decoration: underline;
@@ -282,5 +282,232 @@
   }
   .reading footer {
     font-size: 12px;
+  }
+}
+.social-row,
+.guide-directory h3,
+.walk-caption,
+.crumb {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.social-row {
+  flex-wrap: wrap;
+  margin: 0 0 26px;
+}
+.social-row button,
+.social-row .x-link,
+dialog .x-link,
+.win .x-link {
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 850;
+  background: #243465;
+  color: white;
+}
+.social-row button {
+  background: white;
+  color: #4055c1;
+  border: 1px solid #c8d6ee;
+}
+.social-row button:hover,
+.x-link:hover,
+.lesson-go:hover {
+  filter: brightness(0.91);
+}
+.social-row input {
+  width: 100%;
+}
+dialog .x-link {
+  margin: 14px auto 0;
+}
+.invite .x-link {
+  margin: 0 10px 8px;
+}
+.result-tools {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.result-tools .x-link {
+  margin: 0;
+  padding: 7px 12px;
+}
+.guide-directory {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 30px;
+  border-top: 1px solid #d6e4f5;
+  padding-top: 22px;
+}
+.guide-directory h3 {
+  font-size: 17px;
+  margin: 0 0 10px;
+}
+.guide-directory h3 svg {
+  color: #5265ee;
+}
+.guide-directory a {
+  display: flex;
+  justify-content: space-between;
+  color: #455d94;
+  font-weight: 750;
+  font-size: 15px;
+  padding: 10px 0;
+  border-bottom: 1px solid #e0e8f3;
+}
+.guide-directory a:hover,
+.crumb a:hover {
+  text-decoration: underline;
+  color: #4154cc;
+}
+.lesson-page {
+  max-width: 920px;
+  margin: auto;
+  padding: 24px 0 0;
+}
+.lesson-card {
+  background: white;
+  border-radius: 24px;
+  border: 2px solid #bdd7ef;
+  box-shadow: 0 6px 0 #abcbe994;
+  padding: clamp(20px, 4vw, 52px);
+}
+.crumb {
+  font-size: 14px;
+  color: #4e60c8;
+  flex-wrap: wrap;
+}
+.lesson-card h1 {
+  font-size: clamp(28px, 4vw, 42px);
+  text-align: left;
+  line-height: 1.13;
+  text-shadow: none;
+  color: var(--ink);
+  margin: 18px 0 26px;
+}
+.lesson-card h2 {
+  font-size: 22px;
+  margin: 24px 0 8px;
+}
+.lesson-card p {
+  font-size: 17px;
+  line-height: 1.7;
+  color: #455879;
+  font-weight: 600;
+  max-width: 75ch;
+}
+.lesson-go {
+  background: #475adb;
+  color: white;
+  padding: 13px 20px;
+  border-radius: 13px;
+  margin-top: 26px;
+}
+.walk {
+  border-top: 1px solid var(--line);
+  margin-top: 26px;
+}
+.walk-body {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  gap: 22px;
+  margin-top: 20px;
+  align-items: start;
+}
+.walk-demo {
+  padding: 20px;
+  background: #e9f8f5;
+  border-radius: 18px;
+  position: sticky;
+  top: 10px;
+}
+.walk-grid {
+  display: grid;
+  gap: 3px;
+  padding: 10px;
+  border-radius: 16px;
+  background: #e8ad75;
+  box-shadow: 0 5px #bd7948;
+  max-width: 300px;
+  margin: auto;
+}
+.walk-grid span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  background: #fff0d8;
+  border-radius: 12%;
+  font: bold 18px var(--title);
+}
+.focus-cell {
+  box-shadow: inset 0 0 0 2px #30457f;
+}
+.walk-caption {
+  margin-top: 22px;
+  color: #324578;
+  font-size: 14px;
+}
+.walk-caption b {
+  display: block;
+  color: #1d7268;
+  margin-bottom: 6px;
+}
+.walk ol {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.walk li button {
+  justify-content: flex-start;
+  text-align: left;
+  width: 100%;
+  padding: 8px 10px;
+  font-size: 15px;
+  border-radius: 10px;
+}
+.walk li b {
+  background: #e3eaff;
+  color: #3d4fb3;
+  border-radius: 50%;
+  min-width: 25px;
+  text-align: center;
+  line-height: 25px;
+}
+.walk li button:hover,
+.walk li button[aria-pressed='true'] {
+  background: #edf1ff;
+  color: #3c4fbb;
+}
+.walk li button[aria-pressed='true'] b {
+  background: #5265ee;
+  color: white;
+}
+@media (max-width: 760px) {
+  .guide-directory,
+  .walk-body {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+  .lesson-card {
+    padding: 17px;
+  }
+  .lesson-card p {
+    font-size: 15px;
+  }
+  .walk-demo {
+    padding: 13px;
+    position: static;
+  }
+  .walk-grid {
+    max-width: 220px;
+  }
+  .walk ol {
+    max-height: 235px;
+    overflow: auto;
+  }
+  .walk li button {
+    font-size: 14px;
   }
 }

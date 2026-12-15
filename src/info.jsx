@@ -9,11 +9,14 @@ import {
   Trophy,
   Gamepad2,
 } from 'lucide-react'
-import { pathFor } from './site'
+import { GuideLinks } from './lesson'
+import { topics } from './lessons'
+import { ShareBar } from './social'
+import { pathFor, languages, localesFor } from './site'
 import { Comments } from './comments'
 import './info.css'
 
-function Intro({ t }) {
+function Intro({ t, locale }) {
   return (
     <>
       <div className="intro-copy">
@@ -32,7 +35,10 @@ function Intro({ t }) {
             {t(
               'On level 1, three of the five pieces cover all 16 squares. Move the two spares into the bin to finish. If the counter reads 16/16 and the level stays open, look for a piece still on the floor.',
               '第一关有五块拼图，其中三块就能铺满 16 格。把剩下两块拖进回收桶才算过关。如果已经显示 16/16 却没有进入下一关，检查地面上是否还有余块。',
-            )}
+            )}{' '}
+            <a href={pathFor('stuck-at-16', locale)}>
+              {t('See the 16/16 checklist', '查看 16/16 卡关排查步骤')}
+            </a>
           </p>
           <p className="credit">
             {t(
@@ -75,7 +81,10 @@ function Intro({ t }) {
         {t(
           'Pieces keep their orientation. If the last gap is three squares tall and your strip is four squares long, lift the strip out of the tray. Choose the scissors and swipe across the seam one square from the end. Place the shorter strip, then recycle the offcut.',
           '拼块不能旋转。假如最后的缺口竖着有三格，手里的竖条却有四格，先把竖条移出棋盘。选中剪刀，在靠近末端一格的接缝处横向划过。放入三格长的竖条后，记得回收切下来的小方块。',
-        )}
+        )}{' '}
+        <a href={pathFor('how-to-cut-blocks', locale)}>
+          {t('Find a valid cutting line', '如何判断切线是否有效')}
+        </a>
       </p>
       <h2>{t('Common questions', '常见问题')}</h2>
       {[
@@ -113,7 +122,7 @@ function Intro({ t }) {
   )
 }
 
-function Tips({ route, t }) {
+function Tips({ route, t, locale }) {
   const [heading, first, second] = {
     guide: [
       t('How to spot a bad fit', '如何判断拼块放错了'),
@@ -168,33 +177,105 @@ function Tips({ route, t }) {
       </h2>
       <p>{first}</p>
       <p>{second}</p>
+      {route === 'daily' && (
+        <p>
+          {t('Before you start the timer, try the ', '开始计时前，先看看')}
+          <a href={pathFor('daily-4x4', locale)}>{t('4×4 one-cut example', '4×4 一刀算例')}</a>
+          {t(' or the ', '或')}
+          <a href={pathFor('daily-5x5', locale)}>{t('5×5 two-cut strategy', '5×5 两刀策略')}</a>
+          {t('. Racing someone? ', '。想和朋友一起玩？')}
+          <a href={pathFor('challenge-friends', locale)}>
+            {t('Learn how to share a board', '查看好友挑战玩法')}
+          </a>
+        </p>
+      )}
     </>
   )
 }
 
-export function PageDetails({ route, t, zh }) {
+function LocalIntro({ locale }) {
+  const ja = locale === 'ja'
+  return (
+    <div className="intro-copy">
+      <div>
+        <h2>
+          <BookOpen />
+          {ja ? 'ブロックパズルの遊び方' : '블록 퍼즐 플레이 방법'}
+        </h2>
+        <p>
+          {ja
+            ? 'スタート画面で日本語を選び、プレイを開始します。木の枠にブロックをドラッグし、重ならないように並べましょう。まず長い辺を枠に合わせてから、角のくぼみに合うピースを探すと置きやすくなります。'
+            : '시작 화면에서 한국어를 선택하고 게임을 시작하세요. 나무판 안에 블록을 겹치지 않게 끌어다 놓습니다. 긴 변을 판 가장자리에 맞춘 다음 모서리의 빈자리에 어울리는 조각을 찾아보세요.'}
+        </p>
+        <h3>{ja ? '16/16 なのに進めないとき' : '16/16인데 다음 판으로 넘어가지 않나요?'}</h3>
+        <p>
+          {ja
+            ? '最初のステージでは、5 個のうち 3 個で 16 マスが埋まります。残りの 2 個は一つずつゴミ箱に入れます。戻ってきたら、ゴミ箱の中央までドラッグしてから指を離してください。'
+            : '첫 판은 블록 다섯 개 중 세 개로 16칸을 채울 수 있습니다. 나머지 두 개를 하나씩 휴지통에 넣으세요. 조각이 다시 돌아오면 휴지통 중앙까지 끌어간 뒤 손을 떼세요.'}
+        </p>
+        <h3>{ja ? 'ハサミを使う前に' : '가위를 쓰기 전에'}</h3>
+        <p>
+          {ja
+            ? '縦に 3 マス空いていて手元に 4 マスの棒があるなら、端の 1 マスだけを切り離します。切った小さなかけらも忘れずに片付けましょう。'
+            : '세로로 세 칸이 비었는데 네 칸짜리 막대가 있다면 끝의 한 칸만 잘라 보세요. 잘라낸 작은 조각도 잊지 말고 정리하세요.'}
+        </p>
+        <p className="credit">
+          {ja ? '原作' : '원작'} ·{' '}
+          <a
+            href="https://github.com/aaffffffffff123-lang/block-puzzle"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            @aaffffffffff123
+          </a>
+        </p>
+      </div>
+      <figure>
+        <img
+          src="/corner.svg"
+          width="460"
+          height="320"
+          alt={ja ? '右下の空きに合う L 字ブロック' : '오른쪽 아래 빈칸에 맞는 ㄴ자 블록'}
+        />
+        <figcaption>
+          {ja ? '練習と攻略ページは英語です。' : '연습 모드와 공략 페이지는 영어로 제공됩니다.'}
+        </figcaption>
+      </figure>
+    </div>
+  )
+}
+export function PageDetails({ route, t, locale }) {
+  const local = locale === 'ja' || locale === 'ko'
   const links = [
     ['play', Gamepad2, t('Play Block Puzzle', '在线游戏')],
-    ['guide', BookOpen, t('Controls & tips', '操作技巧')],
-    ['practice', Gamepad2, t('Practice levels', '练习关卡')],
-    ['daily', CalendarDays, t('Daily puzzle', '每日拼图')],
-    ['leaderboard', Trophy, t('Tower rankings', '高塔排名')],
+    ['guide', BookOpen, t('Controls & tips', '操作技巧', '操作のコツ', '조작법')],
+    ['practice', Gamepad2, t('Practice levels', '练习关卡', '練習ステージ', '연습 단계')],
+    ['daily', CalendarDays, t('Daily puzzle', '每日拼图', '今日のパズル', '오늘의 퍼즐')],
+    ['leaderboard', Trophy, t('Tower rankings', '高塔排名', 'ランキング', '순위표')],
   ]
   return (
     <div className="lower">
       <div className="reading">
         <article className="learn">
-          {route === 'play' ? <Intro t={t} /> : <Tips route={route} t={t} />}
+          <ShareBar {...{ route, locale, t }} />
+          {local ? (
+            <LocalIntro locale={locale} />
+          ) : route === 'play' ? (
+            <Intro t={t} locale={locale} />
+          ) : topics.includes(route) ? null : (
+            <Tips route={route} t={t} locale={locale} />
+          )}
           <div className="more-links">
             {links
               .filter(([key]) => route !== key)
               .map(([key, Icon, label]) => (
-                <a key={key} href={pathFor(key, zh)}>
+                <a key={key} href={pathFor(key, locale)}>
                   <Icon size={17} />
                   {label}
                 </a>
               ))}
           </div>
+          {!local && <GuideLinks {...{ route, locale, t }} />}
         </article>
         <aside className="gift">
           <img src="/present.svg" alt="" width="82" height="82" />
@@ -204,30 +285,41 @@ export function PageDetails({ route, t, zh }) {
               {t(
                 'Open a 24-day Advent calendar or send a free virtual Christmas gift box. No sign-up needed.',
                 '开启 24 天圣诞倒数日历，或免费送出一份在线圣诞礼盒，无需注册。',
+                '24 日間のアドベントカレンダーやクリスマスのギフトを登録なしで無料で楽しめます。',
+                '가입 없이 24일간의 어드벤트 달력을 열거나 온라인 크리스마스 선물을 무료로 보내세요.',
               )}
             </p>
           </div>
           <a href="https://christmasgiftbox.org/" target="_blank" rel="noopener noreferrer">
-            {t('Try it free', '免费体验')}
+            {t('Try it free', '免费体验', '無料で試す', '무료 체험')}
             <ArrowUpRight size={18} />
           </a>
         </aside>
         <section id="comments" className="discussion">
           <h2>
             <MessageCircle />
-            {t('Player comments', '玩家评论')}
+            {t('Player comments', '玩家评论', 'コメント', '댓글')}
           </h2>
           <Comments t={t} route={route} />
         </section>
         <footer>
-          <a href={pathFor('play', zh)}>
+          <a href={pathFor('play', locale)}>
             <img width="25" height="25" src="/blocks.svg" alt="" />
             Puzzle Tower
           </a>
-          <a href={pathFor(route, !zh)} hrefLang={zh ? 'en' : 'zh-CN'}>
-            {t('简体中文', 'English')}
-          </a>
-          <a href="#root">{t('Back to top ↑', '回到顶部 ↑')}</a>
+          {localesFor(route)
+            .filter((key) => key !== locale)
+            .map((key) => (
+              <a
+                key={key}
+                href={pathFor(route, key)}
+                hrefLang={languages[key].code}
+                lang={languages[key].code}
+              >
+                {languages[key].name}
+              </a>
+            ))}
+          <a href="#root">{t('Back to top ↑', '回到顶部 ↑', '上へ ↑', '맨 위로 ↑')}</a>
         </footer>
       </div>
     </div>

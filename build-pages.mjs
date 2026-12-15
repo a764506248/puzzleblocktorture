@@ -2,8 +2,9 @@ import { createServer } from 'vite'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { pathFor, origin, gameUrl, pages, metadata, translate } from './src/site.js'
+import { pathFor, origin, gameUrl, pages, metadata, translate, languages, localesFor } from './src/site.js'
 
+import { topics } from './src/lessons.js'
 const template = await readFile('dist/index.html', 'utf8')
 const vite = await createServer({
   configFile: false,
@@ -15,14 +16,20 @@ const urls = []
 const escape = (text) => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;')
 try {
   const { App } = await vite.ssrLoadModule('/src/main.jsx')
-  await mkdir('dist/zh', { recursive: true })
-  for (const zh of [false, true])
-    for (const route of pages) {
-      const t = translate(zh)
-      const path = pathFor(route, zh)
+  for (const locale of Object.keys(languages).filter((key) => key !== 'en'))
+    await mkdir('dist/' + locale, { recursive: true })
+  for (const route of pages) {
+    const variants = localesFor(route)
+    const alternates = [
+      ...variants.map((locale) => [languages[locale].code, origin + pathFor(route, locale)]),
+      ['x-default', origin + pathFor(route)],
+    ]
+    for (const locale of variants) {
+      const t = translate(locale)
+      const path = pathFor(route, locale)
       const canonical = origin + path
-      const lang = zh ? 'zh-CN' : 'en'
-      const { title, description } = metadata(route, zh)
+      const { code: lang, og } = languages[locale]
+      const { title, description } = metadata(route, locale)
       const image = origin + '/preview.png'
       const siteId = origin + '/#site'
       const graph = [
@@ -31,7 +38,7 @@ try {
           '@id': siteId,
           url: origin + '/',
           name: 'Puzzle Tower',
-          inLanguage: ['en', 'zh-CN'],
+          inLanguage: Object.values(languages).map((l) => l.code),
         },
         {
           '@type': 'WebPage',
@@ -63,47 +70,87 @@ try {
           '@type': 'BreadcrumbList',
           '@id': canonical + '#breadcrumbs',
           itemListElement: [
-            { '@type': 'ListItem', position: 1, name: 'Puzzle Tower', item: origin + pathFor('play', zh) },
-            { '@type': 'ListItem', position: 2, name: title.split(' | ')[0], item: canonical },
+            {
+              '@type': 'ListItem',
+              position: 1,
+              name: 'Puzzle Tower',
+              item: origin + pathFor('play', locale),
+            },
+            ...(topics.includes(route)
+              ? [
+                  {
+                    '@type': 'ListItem',
+                    position: 2,
+                    name: t('How to Play', '玩法说明'),
+                    item: origin + pathFor('guide', locale),
+                  },
+                ]
+              : []),
+            { '@type': 'ListItem', position: topics.includes(route) ? 3 : 2, name: title, item: canonical },
           ],
         })
       }
+      if (topics.includes(route)) {
+        graph[1].mainEntity = { '@id': canonical + '#guide' }
+        graph.push({
+          '@type': 'Article',
+          '@id': canonical + '#guide',
+          headline: title,
+          description,
+          url: canonical,
+          inLanguage: lang,
+          image,
+          author: { '@type': 'Organization', name: 'Puzzle Tower', url: origin + '/' },
+          mainEntityOfPage: { '@id': canonical + '#page' },
+        })
+      }
+      const alt = t(
+        'Puzzle Tower colorful block puzzle',
+        'Puzzle Tower 彩色方块拼图',
+        'Puzzle Tower のブロックパズル',
+        'Puzzle Tower 블록 퍼즐',
+      )
       const head = `
     <title>${escape(title)}</title>
     <meta name="description" content="${escape(description)}">
     <meta name="robots" content="index,follow,max-image-preview:large">
     <link rel="canonical" href="${canonical}">
-    <link rel="alternate" hreflang="en" href="${origin + pathFor(route)}">
-    <link rel="alternate" hreflang="zh-CN" href="${origin + pathFor(route, true)}">
-    <link rel="alternate" hreflang="x-default" href="${origin + pathFor(route)}">
+    ${alternates.map(([code, href]) => `<link rel="alternate" hreflang="${code}" href="${href}">`).join('\n    ')}
     ${route === 'play' ? '<link rel="preconnect" href="' + new URL(gameUrl).origin + '">' : ''}
     <meta property="og:title" content="${escape(title)}">
     <meta property="og:description" content="${escape(description)}">
-    <meta property="og:type" content="website">
-    <meta property="og:locale" content="${zh ? 'zh_CN' : 'en_US'}">
+    <meta property="og:type" content="${topics.includes(route) ? 'article' : 'website'}">
+    <meta property="og:locale" content="${og}">
     <meta property="og:site_name" content="Puzzle Tower">
     <meta property="og:url" content="${canonical}">
     <meta property="og:image" content="${image}">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
-    <meta property="og:image:alt" content="${t('Puzzle Tower colorful block puzzle', 'Puzzle Tower 彩色方块拼图')}">
+    <meta property="og:image:alt" content="${alt}">
+    <meta name="twitter:image:alt" content="${alt}">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="${escape(title)}">
     <meta name="twitter:description" content="${escape(description)}">
     <meta name="twitter:image" content="${image}">
     <script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replaceAll('<', '\\u003c')}</script>`
-      const body = renderToString(createElement(App, { route, zh }))
+      const body = renderToString(createElement(App, { route, locale }))
       const html = template
         .replace('lang="en"', 'lang="' + lang + '"')
         .replace('</head>', () => head + '\n</head>')
         .replace('<div id="root"></div>', () => '<div id="root">' + body + '</div>')
       await writeFile('dist' + path + (path.endsWith('/') ? 'index.html' : '.html'), html)
-      urls.push(canonical)
+      urls.push({ canonical, alternates })
     }
+  }
   await writeFile(
     'dist/sitemap.xml',
-    '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
-      urls.map((url) => '  <url><loc>' + url + '</loc></url>').join('\n') +
+    '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' +
+      urls
+        .map(
+          ({ canonical, alternates }) =>
+            `  <url><loc>${canonical}</loc>${alternates.map(([code, href]) => `<xhtml:link rel="alternate" hreflang="${code}" href="${href}"/>`).join('')}</url>`,
+        )
+        .join('\n') +
       '\n</urlset>\n',
   )
   await writeFile(
