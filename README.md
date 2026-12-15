@@ -1,6 +1,6 @@
 # Puzzle Tower
 
-浅色像素风的方块游戏和社区排行榜，支持英文和简体中文。前端使用 React 和 Vite，本地服务使用 Node.js 和 SQLite，Cloudflare Pages 版本通过 Pages Functions 和 D1 存储成绩和公开评论。字体、像素插图和图标均随项目提供。
+浅色像素风的方块游戏和社区排行榜，支持英文和简体中文。前端使用 React 和 Vite，本地服务使用 Node.js 和 SQLite，Cloudflare Workers 版本通过 D1 存储成绩和公开评论。字体、像素插图和图标均随项目提供。
 
 [手机预览](docs/mobile.png) · [桌面预览](docs/desktop.png)
 
@@ -51,7 +51,15 @@ npm run dev
 
 构建命令会预渲染 32 个页面，校验标题、描述、规范网址、语言链接、站内链接和 X 分享入口，并生成 `robots.txt` 和 `sitemap.xml`。正式网址在 [src/site.js](src/site.js) 的 `origin` 中设置为 `https://puzzleblocktorture.dpdns.org`。开发服务器使用客户端渲染，要检查预渲染 HTML 请运行下面的构建和启动命令。
 
-## Cloudflare Pages
+## Cloudflare Workers
+
+生产项目 `puzzleblocktorture` 使用 [wrangler.jsonc](wrangler.jsonc)。构建命令为 `npm run build`，部署命令为 `npx wrangler deploy`。[worker.js](worker.js) 处理 `/api/*`，其他请求通过静态资源绑定 `ASSETS` 读取 `dist/`。生产环境通过 `DB` 绑定访问 D1 数据库 `youxi`。配置只使用数据库 ID，无需把 API 令牌放入网站或仓库。
+
+第一次查询缺失的业务表时，Worker 使用 [migrations/0001.sql](migrations/0001.sql) 中的 `IF NOT EXISTS` 语句补齐表和索引，然后重试该条查询。不会导入本地的示例成绩。后续字段调整应使用新的迁移文件。
+
+本地运行 `npm run build` 和 `npx wrangler dev --local` 可使用独立的本地 D1。验证时检查 `/api/comments?page=play`、`/api/scores` 和 `/api/daily?id=YYYY-MM-DD:4`（日期取 UTC 当天）是否返回 JSON。
+
+## Cloudflare Pages（可选）
 
 准备部署时将项目根目录作为构建目录，使用 Node.js 24、构建命令 `npm run build` 和输出目录 `dist`。仓库根目录的 `functions/` 提供成绩、每日挑战和评论接口。
 

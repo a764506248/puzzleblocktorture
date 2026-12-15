@@ -1,6 +1,6 @@
 import { api, createStore, statusCode } from '../../store.mjs'
 
-export async function onRequest({ request, env }) {
+export async function onRequest({ request, env }, initialize) {
   const headers = { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' }
   const reply = (data, status) => Response.json(data, { headers, status })
   if (!env.DB) return reply({ error: 'unavailable' }, 503)
@@ -18,14 +18,21 @@ export async function onRequest({ request, env }) {
       return reply({ error: 'invalid' }, 400)
     }
   }
-  const query = (sql, args) => {
+  const query = async (method, sql, args) => {
     const stmt = env.DB.prepare(sql)
-    return args.length ? stmt.bind(...args) : stmt
+    const prepared = args.length ? stmt.bind(...args) : stmt
+    try {
+      return await prepared[method]()
+    } catch (error) {
+      if (!initialize || !/no such table: (comments|scores|daily)\b/i.test(error.message)) throw error
+      await initialize(env.DB)
+      return prepared[method]()
+    }
   }
   const store = createStore({
-    get: (sql, ...args) => query(sql, args).first(),
-    all: async (sql, ...args) => (await query(sql, args).all()).results,
-    run: async (sql, ...args) => (await query(sql, args).run()).meta.changes,
+    get: (sql, ...args) => query('first', sql, args),
+    all: async (sql, ...args) => (await query('all', sql, args)).results,
+    run: async (sql, ...args) => (await query('run', sql, args)).meta.changes,
   })
   const result = await api(store, new URL(request.url), input)
   return reply(result, statusCode(result))
