@@ -1,3 +1,4 @@
+import { validChallenge, validSolution } from './src/challenge.js'
 import { DatabaseSync } from 'node:sqlite'
 import { createHash } from 'node:crypto'
 
@@ -35,6 +36,11 @@ export function rankings(path, demo) {
   const db = new DatabaseSync(path)
   db.exec(`
     PRAGMA journal_mode=WAL;
+    CREATE TABLE IF NOT EXISTS daily (
+      challenge TEXT, owner TEXT, name TEXT, milliseconds INTEGER, posted INTEGER,
+      PRIMARY KEY(challenge, owner)
+    );
+    CREATE INDEX IF NOT EXISTS daily_ranks ON daily(challenge, milliseconds, posted);
     CREATE TABLE IF NOT EXISTS scores (
       id INTEGER PRIMARY KEY, name TEXT, identity TEXT UNIQUE, owner TEXT,
       level INTEGER, device TEXT, note TEXT, avatar INTEGER, posted INTEGER
@@ -107,5 +113,36 @@ export function rankings(path, demo) {
       )
     return list(1, old?.name ?? name)
   }
-  return { list, submit, close: () => db.close() }
+  function daily(id, entry) {
+    if (!validChallenge(id)) return { error: 'expired' }
+    if (entry !== undefined) {
+      const { token, milliseconds, solution } = entry ?? {}
+      const name = typeof entry?.name === 'string' ? entry.name.trim() : ''
+      if (
+        !name ||
+        name.length > 16 ||
+        /[\p{Cc}\p{Bidi_Control}]/u.test(name) ||
+        typeof token !== 'string' ||
+        !/^[a-f0-9-]{36}$/.test(token) ||
+        !Number.isSafeInteger(milliseconds) ||
+        milliseconds < 1 ||
+        milliseconds > 86400000 ||
+        !validSolution(id, solution)
+      )
+        return { error: 'invalid' }
+      db.prepare(
+        `INSERT INTO daily VALUES(?,?,?,?,?)
+        ON CONFLICT(challenge,owner) DO UPDATE SET
+          name=excluded.name,milliseconds=excluded.milliseconds,posted=excluded.posted
+        WHERE excluded.milliseconds < daily.milliseconds`,
+      ).run(id, digest(token), name, milliseconds, Date.now())
+    }
+    const rows = db
+      .prepare(
+        'SELECT name,milliseconds FROM daily WHERE challenge=? ORDER BY milliseconds,posted,rowid LIMIT 10',
+      )
+      .all(id)
+    return { rows }
+  }
+  return { list, submit, daily, close: () => db.close() }
 }

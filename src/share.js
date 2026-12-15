@@ -1,4 +1,4 @@
-export async function saveCard(rows, t) {
+async function cardCanvas() {
   await document.fonts.ready
   const canvas = document.createElement('canvas')
   canvas.width = 1080
@@ -20,6 +20,31 @@ export async function saveCard(rows, t) {
   await icon.decode()
   ctx.drawImage(icon, 450, 96, 180, 180)
   label('Puzzle Tower', 540, 355, 54, 900, '#5365ed')
+  function download(filename) {
+    const a = document.createElement('a')
+    a.download = filename + '.png'
+    a.href = canvas.toDataURL()
+    a.click()
+  }
+  return { ctx, label, download }
+}
+
+export async function saveDailyCard({ title, size, time, moves, date }, t) {
+  const { ctx, label, download } = await cardCanvas()
+  label(title, 540, 520, 95, 960)
+  ctx.fillStyle = 'white'
+  ctx.beginPath()
+  ctx.roundRect(80, 665, 920, 780, 70)
+  ctx.fill()
+  label(size + ' × ' + size, 540, 870, 105, 780, '#5168e9')
+  label(time, 540, 1110, 158, 830)
+  label(moves + t(' moves', ' 步'), 540, 1320, 77, 780, '#218277')
+  label(date, 540, 1660, 62, 940)
+  download('puzzle-tower-daily')
+}
+
+export async function saveCard(rows, t) {
+  const { ctx, label, download } = await cardCanvas()
   label(t('Tower Leaderboard', '高塔排行榜'), 540, 471, 88, 980)
   for (const [i, row] of rows.entries()) {
     const y = 575 + i * 146
@@ -32,8 +57,5 @@ export async function saveCard(rows, t) {
     label(t('Lv. ', '关卡 ') + row.level, 875, y + 80, 44, 220, '#5768df')
   }
   label(new Date().toISOString().slice(0, 10) + ' UTC', 540, 1825, 36, 860, '#52698f')
-  const a = document.createElement('a')
-  a.download = 'puzzle-tower-' + rows[0].rank + '.png'
-  a.href = canvas.toDataURL()
-  a.click()
+  download('puzzle-tower-' + rows[0].rank)
 }

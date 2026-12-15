@@ -22,10 +22,15 @@ const types = {
 const routes = ['/', '/leaderboard', '/play', '/daily', '/guide']
 async function handle(req, res) {
   const url = new URL(req.url, 'http://localhost')
-  if (url.pathname === '/api/scores') {
+  const isDaily = url.pathname === '/api/daily'
+  if (isDaily || url.pathname === '/api/scores') {
+    const id = url.searchParams.get('id')
     res.setHeader('Content-Type', 'application/json')
     res.setHeader('Cache-Control', 'no-store')
-    if (req.method === 'GET') return res.end(JSON.stringify(board.list(url.searchParams.get('page'))))
+    if (req.method === 'GET') {
+      const result = isDaily ? board.daily(id) : board.list(url.searchParams.get('page'))
+      return res.writeHead(result.error ? 400 : 200).end(JSON.stringify(result))
+    }
     if (req.method !== 'POST') return res.writeHead(405).end()
     if (!req.headers['content-type']?.startsWith('application/json')) return res.writeHead(415).end()
     let data = ''
@@ -40,7 +45,7 @@ async function handle(req, res) {
     } catch {
       return res.writeHead(400).end()
     }
-    const result = board.submit(input)
+    const result = isDaily ? board.daily(id, input) : board.submit(input)
     return res
       .writeHead(result.error ? (result.error === 'taken' ? 409 : 400) : 200)
       .end(JSON.stringify(result))

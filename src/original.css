@@ -13,7 +13,7 @@
   overflow: hidden;
 }
 .player-bar,
-.player-bar > div,
+.player-tools,
 .player-bottom {
   display: flex;
   align-items: center;
@@ -29,12 +29,8 @@
   text-shadow: none;
   letter-spacing: 0;
 }
-.player-bar a,
 .player-tools button {
   color: var(--secondary);
-  font-size: 14px;
-}
-.player-tools button {
   width: 36px;
   height: 36px;
   border-radius: 12px;
@@ -99,16 +95,8 @@
   .player-bottom {
     padding: 9px 10px;
   }
-  .player-bar > div:first-child {
-    align-items: start;
-    flex-direction: column;
-    gap: 2px;
-  }
   .original .player-bar h1 {
     font-size: 20px;
-  }
-  .player-bar a {
-    font-size: 11px;
   }
   .player-bar .player-tools,
   .player-bar,
@@ -126,5 +114,17 @@
   }
   .original p {
     font-size: 12px;
+  }
+}
+@media (max-width: 360px) {
+  .player-tools a {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .player-tools button {
+    width: 30px;
+  }
+  .original .player-bar h1 {
+    font-size: 17px;
   }
 }

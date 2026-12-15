@@ -28,7 +28,8 @@ import '@fontsource-variable/nunito'
 import './style.css'
 import { Avatar, crown, Landscape, Medal, pad, Pixel, trophy } from './art'
 import { Original } from './original'
-import { Game, Guide } from './play'
+import { playerToken } from './player'
+import { Daily, Game, Guide } from './play'
 import { saveCard } from './share'
 
 const zh = localStorage.lang === 'zh'
@@ -411,13 +412,10 @@ function Board() {
     try {
       let options
       if (score) {
-        localStorage.playerKey ||=
-          crypto.randomUUID?.() ||
-          [...crypto.getRandomValues(new Uint8Array(18))].map((v) => v.toString(16).padStart(2, '0')).join('')
         options = {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...score, token: localStorage.playerKey }),
+          body: JSON.stringify({ ...score, token: playerToken() }),
         }
       }
       const result = await fetch('/api/scores?page=' + page, options)
@@ -503,8 +501,10 @@ function App() {
         <Landscape />
         {original ? (
           <Original t={t} />
-        ) : route === 'play' || route === 'daily' ? (
-          <Game daily={route === 'daily'} t={t} chime={chime} />
+        ) : route === 'daily' ? (
+          <Daily t={t} chime={chime} />
+        ) : route === 'play' ? (
+          <Game t={t} chime={chime} />
         ) : route === 'guide' ? (
           <Guide t={t} />
         ) : (

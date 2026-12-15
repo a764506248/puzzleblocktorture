@@ -26,16 +26,7 @@ export function Original({ t }) {
     <main className="original">
       <section className="player-shell">
         <div className="player-bar">
-          <div>
-            <h1>Block Puzzle</h1>
-            <a
-              href="https://github.com/aaffffffffff123-lang/block-puzzle"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              by @aaffffffffff123
-            </a>
-          </div>
+          <h1>Block Puzzle</h1>
           <div className="player-tools">
             <button
               title={reload}
@@ -79,7 +70,7 @@ export function Original({ t }) {
             key={attempt}
             ref={frame}
             src={url}
-            title="Block Puzzle by @aaffffffffff123"
+            title={t('Block Puzzle game', '方块拼图游戏')}
             sandbox="allow-scripts allow-same-origin"
             referrerPolicy="no-referrer"
             allowFullScreen

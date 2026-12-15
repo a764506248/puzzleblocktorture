@@ -59,10 +59,10 @@ function extend(piece, random) {
   return shape([...piece.cells, { ...cell, [axis]: end, goal: null }])
 }
 
-export function puzzle(level) {
+export function puzzle(level, dailySize = 5) {
   const daily = level > 500
-  const size = daily ? 5 : level <= 4 ? 4 : level <= 12 ? 5 : 6
-  const cuts = level === 1 ? 0 : size === 6 ? 2 : 1
+  const size = daily ? dailySize : level <= 4 ? 4 : level <= 12 ? 5 : 6
+  const cuts = daily ? size - 3 : level === 1 ? 0 : size === 6 ? 2 : 1
   let seed = Math.imul(level, 2654435761) >>> 0
   function random() {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
@@ -115,7 +115,7 @@ export function puzzle(level) {
   for (const cells of spares.slice(0, size === 6 ? 1 : 2))
     parts.push(shape(cells.map(([x, y]) => ({ x, y, goal: null }))))
   const pieces = shuffle(parts).map((p, id) => ({ ...p, id, pos: null, color: id }))
-  return { level, size, cuts, pieces, moves: 0 }
+  return { level, size, cuts, pieces, moves: 0, seams: [] }
 }
 
 export function boardOf({ pieces, size }, skip = -1) {
@@ -155,7 +155,13 @@ export function cut(game, id, axis, line) {
   if (!halves) return game
   const pieces = game.pieces.map((piece) => (piece === p ? { ...p, ...halves[0] } : piece))
   pieces.push({ ...p, ...halves[1], id: pieces.length })
-  return { ...game, cuts: game.cuts - 1, moves: game.moves + 1, pieces }
+  return {
+    ...game,
+    cuts: game.cuts - 1,
+    moves: game.moves + 1,
+    pieces,
+    seams: [...game.seams, [id, axis, line]],
+  }
 }
 
 export function complete(game) {

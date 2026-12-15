@@ -1033,3 +1033,22 @@ dialog p {
     display: none;
   }
 }
+
+@media (max-width: 360px) {
+  .bar {
+    padding-inline: 9px;
+  }
+  .logo {
+    font-size: 18px;
+  }
+  .logo img {
+    width: 27px;
+  }
+  .sound {
+    width: 30px;
+  }
+  .lang > button {
+    gap: 3px;
+    padding: 0 5px;
+  }
+}

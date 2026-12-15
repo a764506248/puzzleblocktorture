@@ -1,0 +1,370 @@
+.daily {
+  padding: 24px 0 36px;
+}
+.daily-head,
+.daily-bar,
+.daily-head h1,
+.daily-modes,
+.daily-stats,
+.daily-stats span,
+.themes,
+.time-header,
+.time-board li,
+.result-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.daily-bar,
+.daily-head {
+  justify-content: space-between;
+}
+.daily-head h1,
+:lang(zh-CN) .daily-head h1 {
+  font-size: 32px;
+  letter-spacing: 0;
+  text-shadow: none;
+}
+.daily-head h1 svg {
+  color: #5267ea;
+  fill: #e7edff;
+  width: 28px;
+  height: 28px;
+}
+.daily-head time,
+.daily-head a {
+  display: block;
+  font-size: 13px;
+  font-weight: 800;
+  color: #64759a;
+  margin: 5px 0 0 38px;
+}
+.invite-link {
+  font-size: 14px;
+  color: #485bd4;
+  background: #edf0ff;
+  padding: 11px 15px;
+  border-radius: 13px;
+  font-weight: 850;
+}
+.daily-bar {
+  margin-top: 14px;
+  padding: 8px;
+  background: #f1f5fd;
+  border-radius: 15px;
+  gap: 8px;
+}
+.daily-modes {
+  gap: 4px;
+}
+.daily-modes a,
+.daily-modes button {
+  font-weight: 900;
+  white-space: nowrap;
+  padding: 8px 15px;
+  border-radius: 11px;
+  color: #51628b;
+}
+.daily-modes small {
+  font-weight: 800;
+}
+.daily-modes [aria-current],
+.daily-modes [aria-pressed='true'] {
+  color: white;
+  background: #5669ee;
+  box-shadow: 0 3px #4052d0;
+}
+.daily-stats {
+  gap: 22px;
+  padding: 0 10px;
+}
+.daily-stats span {
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 850;
+  white-space: nowrap;
+}
+.daily-stats .timer {
+  color: #475cd4;
+  font-variant-numeric: tabular-nums;
+  min-width: 65px;
+}
+.daily-stats .lucide-flame {
+  fill: #ffc456;
+  color: #ed8432;
+}
+.daily .game-tools {
+  gap: 6px;
+}
+.daily .game-tools button {
+  gap: 4px;
+  font-size: 13px;
+}
+.daily .game-tools button:first-child {
+  flex: 1.22;
+}
+.daily .game-tools button[aria-pressed] {
+  flex: 1.15;
+}
+.themes {
+  font-size: 14px;
+  color: #52658b;
+  padding-top: 14px;
+  gap: 9px;
+}
+[data-theme='mint'] {
+  --swatch: #63dbb9;
+  --felt: #e1fbef;
+  --dots: #b1e9d6;
+}
+[data-theme='berry'] {
+  --swatch: #ff91a5;
+  --felt: #ffe9ee;
+  --dots: #f8bbc9;
+}
+[data-theme='sky'] {
+  --swatch: #71b9ff;
+  --felt: #e0f2ff;
+  --dots: #abdbfa;
+}
+[data-theme='lilac'] {
+  --swatch: #b19cff;
+  --felt: #f2ebff;
+  --dots: #cebff3;
+}
+.daily .bench {
+  background:
+    radial-gradient(var(--dots) 1.3px, transparent 1.5px) center/16px 16px,
+    var(--felt);
+  border-color: var(--dots);
+  box-shadow: inset 0 4px var(--dots);
+}
+.daily .piece div {
+  filter: drop-shadow(0 4px 1px #385a8b28);
+}
+.themes button {
+  width: 20px;
+  height: 20px;
+  background: var(--swatch);
+  border-radius: 50%;
+}
+.themes button[aria-pressed='true'] {
+  outline: 2px solid #40537c;
+  outline-offset: 2px;
+}
+.time-board.panel {
+  margin-top: 20px;
+  min-height: 0;
+  padding: 20px 30px;
+}
+.time-header h2 {
+  font-size: 24px;
+}
+.time-header b {
+  white-space: nowrap;
+  font-size: 13px;
+  color: #5867cb;
+  padding: 4px 9px;
+  background: #eff2ff;
+  border-radius: 20px;
+}
+.time-header button {
+  margin-left: auto;
+  color: #546796;
+  padding: 8px;
+}
+.time-board p,
+.time-board > button {
+  font-size: 15px;
+  color: #617095;
+  margin: 12px auto 0;
+}
+.time-board ol {
+  padding: 0;
+  margin: 10px 0 0;
+}
+.time-board li {
+  padding: 9px 2px;
+  border-top: 1px solid var(--line);
+}
+.time-board li b {
+  min-width: 36px;
+  color: #637296;
+}
+.time-board li strong {
+  overflow-wrap: anywhere;
+}
+.time-board li time {
+  margin-left: auto;
+  color: #4658cf;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+.invite .daily-modes {
+  justify-content: center;
+  margin: 12px auto;
+}
+.invite .primary {
+  margin: 12px 0 20px;
+}
+.invite a {
+  color: #4154cc;
+}
+.daily .win {
+  padding: 22px;
+  width: min(380px, 97%);
+  gap: 13px;
+}
+.daily .win form {
+  width: 100%;
+  display: grid;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.result-tools {
+  gap: 14px;
+  color: #4154cc;
+  font-size: 14px;
+}
+@media (min-width: 761px) and (max-height: 800px) {
+  .daily {
+    padding-top: 14px;
+  }
+  .daily-head h1,
+  :lang(zh-CN) .daily-head h1 {
+    font-size: 27px;
+  }
+  .daily-head > div {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .daily-head time,
+  .daily-head a {
+    margin: 0;
+  }
+  .daily-bar {
+    margin-top: 10px;
+    padding: 5px;
+  }
+  .daily .work-foot {
+    padding-top: 12px;
+  }
+  .themes {
+    padding-top: 10px;
+  }
+}
+@media (max-width: 860px) and (min-width: 761px) {
+  .daily .game-tools button {
+    font-size: 11px;
+    gap: 2px;
+  }
+}
+@media (max-width: 760px) {
+  .daily {
+    padding: 10px 0;
+  }
+  .daily-head h1,
+  :lang(zh-CN) .daily-head h1 {
+    font-size: 21px;
+    gap: 5px;
+  }
+  .daily-head h1 svg {
+    width: 18px;
+    height: 18px;
+  }
+  .daily-head time,
+  .daily-head a {
+    margin: 3px 0 0 23px;
+    font-size: 11px;
+  }
+  .invite-link {
+    padding: 8px;
+    font-size: 12px;
+    gap: 5px;
+    line-height: 1.1;
+  }
+  .daily-bar {
+    margin-top: 10px;
+    padding: 5px;
+  }
+  .daily-modes small {
+    display: none;
+  }
+  .daily-modes a {
+    font-size: 14px;
+    padding: 7px 10px;
+  }
+  .daily-stats {
+    gap: 8px;
+    padding: 0 3px;
+  }
+  .daily-stats span {
+    font-size: 13px;
+    gap: 3px;
+  }
+  .daily-stats .timer {
+    min-width: 51px;
+  }
+  .daily .game-tools {
+    gap: 10px;
+  }
+  .daily .game-tools button,
+  .daily .game-tools button:first-child {
+    flex: auto;
+    height: 36px;
+  }
+  .daily .game-tools button[aria-pressed] {
+    flex: auto;
+  }
+  .time-board.panel {
+    padding: 15px;
+  }
+  .time-header h2 {
+    font-size: 20px;
+  }
+  .time-board p {
+    font-size: 13px;
+  }
+  .themes {
+    font-size: 12px;
+    padding-top: 9px;
+  }
+  .daily .work-foot {
+    padding-top: 8px;
+  }
+}
+@media (max-width: 370px) {
+  .daily-head h1,
+  :lang(zh-CN) .daily-head h1 {
+    font-size: 17px;
+  }
+  .invite-link {
+    max-width: 94px;
+  }
+  .daily-modes a {
+    padding: 7px;
+  }
+  .daily .game-tools button,
+  .daily .game-tools button:first-child {
+    font-size: 11px;
+    height: 32px;
+  }
+  .time-header h2 {
+    font-size: 17px;
+    gap: 5px;
+  }
+  .time-header {
+    gap: 6px;
+  }
+  .time-header h2 svg {
+    width: 23px;
+  }
+  .daily-head h1 svg {
+    display: none;
+  }
+  .daily-head time,
+  .daily-head a {
+    margin-left: 0;
+  }
+}

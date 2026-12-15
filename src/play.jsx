@@ -16,6 +16,8 @@ import {
 import { Pixel, trophy } from './art'
 import { puzzle, boardOf, move, cut, split, complete, fits, hint } from './puzzle'
 import './play.css'
+import { challengeBoard } from './challenge'
+import { useChallenge, DailyHeader, DailyResult, DailyTimes, Themes } from './daily'
 
 const colors = [
   ['#ff9ba8', '#d5627b', '#ffd4c7'],
@@ -221,11 +223,16 @@ const inside = (el, x, y) => {
   return x >= b.left && x <= b.right && y >= b.top && y <= b.bottom
 }
 
+export function Daily({ t, chime }) {
+  const daily = useChallenge(t)
+  return <Game key={daily.id} t={t} chime={chime} daily={daily} />
+}
+
 export function Game({ daily, t, chime }) {
-  const [date] = useState(() => new Date().toISOString().slice(0, 10))
   const [game, setGame] = useState(() =>
-    puzzle(daily ? Number(date.replaceAll('-', '')) : Math.min(500, Number(localStorage.patchBest || 0) + 1)),
+    daily ? challengeBoard(daily.id) : puzzle(Math.min(500, Number(localStorage.patchBest || 0) + 1)),
   )
+  const history = useRef([])
   const [advice, setAdvice] = useState(null)
   const [selected, setSelected] = useState(null)
   const [tool, setTool] = useState(false)
@@ -243,7 +250,12 @@ export function Game({ daily, t, chime }) {
   const won = complete(game)
   const picked = pieces[selected]
   const loose = pieces.filter(onTable)
-  const dailyKey = 'patch-' + date
+  function undo() {
+    if (!history.current.length || won) return
+    clear()
+    setGame(history.current.pop())
+    chime()
+  }
   function clear() {
     setTool(false)
     setCutting(null)
@@ -256,17 +268,20 @@ export function Game({ daily, t, chime }) {
   function apply(next) {
     clear()
     if (game === next) return
+    if (daily) history.current.push(game)
     setGame(next)
     const win = complete(next)
     chime(win)
     if (win) {
-      if (daily) localStorage[dailyKey] = Math.min(next.moves, Number(localStorage[dailyKey] || Infinity))
+      if (daily) daily.finish(next)
       else localStorage.patchBest = Math.max(level, Number(localStorage.patchBest || 0))
     }
   }
   function start(n) {
     clear()
-    setGame(puzzle(n))
+    history.current = []
+    daily?.reset()
+    setGame(daily ? challengeBoard(daily.id) : puzzle(n))
   }
   function select(p) {
     if (tool) {
@@ -284,6 +299,7 @@ export function Game({ daily, t, chime }) {
   function begin(e, p, box) {
     if (!e.isPrimary || e.button !== 0 || won || grab.current) return
     e.stopPropagation()
+    daily?.begin()
     if (tool) {
       if (p.pos) select(p)
       return
@@ -337,6 +353,7 @@ export function Game({ daily, t, chime }) {
     else setMessage(t('No room here. Try another square.', '这里放不下，请换个位置。'))
   }
   function showHint() {
+    daily?.begin()
     const h = hint(game)
     clear()
     setAdvice(h)
@@ -362,7 +379,7 @@ export function Game({ daily, t, chime }) {
         : t('Drag pieces into the tray, then recycle the leftovers.', '拖动拼块填满棋盘，再回收所有余块。'))
   const ghost = drag?.valid ? drag : !drag && advice?.type === 'place' ? advice : null
   return (
-    <main className="workshop">
+    <main className={daily ? 'workshop daily' : 'workshop'} data-theme={daily?.theme}>
       <section
         className="panel work-panel"
         onPointerMove={(e) => track(e)}
@@ -372,22 +389,20 @@ export function Game({ daily, t, chime }) {
           setDrag(null)
         }}
       >
-        <div className="work-title">
-          <h1>
-            <Flag fill="#7887ff" size={26} />
-            {daily ? t('Daily Challenge', '每日挑战') : t('Level ', '第 ') + level + t('', ' 关')}
-          </h1>
-          <span>
-            {daily ? (
-              date + ' UTC'
-            ) : (
-              <>
-                <Trophy size={17} />
-                {t('Best', '最高关卡')} {localStorage.patchBest || 0}
-              </>
-            )}
-          </span>
-        </div>
+        {daily ? (
+          <DailyHeader daily={daily} />
+        ) : (
+          <div className="work-title">
+            <h1>
+              <Flag fill="#7887ff" size={26} />
+              {t('Level ', '第 ') + level + t('', ' 关')}
+            </h1>
+            <span>
+              <Trophy size={17} />
+              {t('Best', '最高关卡')} {localStorage.patchBest || 0}
+            </span>
+          </div>
+        )}
         <div className="work-body">
           <div className="tray-area">
             <div className="part-title">
@@ -459,6 +474,12 @@ export function Game({ daily, t, chime }) {
                 <Lightbulb />
                 {t('Hint', '提示')}
               </button>
+              {daily && (
+                <button disabled={!history.current.length} onClick={undo}>
+                  <Undo2 />
+                  {t('Undo', '撤销')}
+                </button>
+              )}
               {level > 1 && (
                 <button
                   aria-pressed={tool}
@@ -466,6 +487,7 @@ export function Game({ daily, t, chime }) {
                   onClick={() => {
                     clear()
                     if (!tool) {
+                      daily?.begin()
                       setTool(true)
                       if (picked && onTable(picked) && picked.cells.length > 1) setCutting(picked)
                     }
@@ -507,7 +529,10 @@ export function Game({ daily, t, chime }) {
                       begin(e, p, e.currentTarget.querySelector('svg').getBoundingClientRect())
                     }
                     onClick={(e) => {
-                      if (tool || e.detail === 0) select(p)
+                      if (tool || e.detail === 0) {
+                        daily?.begin()
+                        select(p)
+                      }
                     }}
                   >
                     <div
@@ -561,6 +586,7 @@ export function Game({ daily, t, chime }) {
             {moves} {t('moves', '步')}
           </strong>
         </div>
+        {daily && <Themes daily={daily} />}
         {cutting && (
           <Cutter
             t={t}
@@ -583,26 +609,24 @@ export function Game({ daily, t, chime }) {
             <div className="win" role="status">
               <Pixel rows={trophy} size={62} />
               <h2>{t('Perfect fit!', '挑战成功！')}</h2>
-              <p>
-                {moves} {t('moves', '步')}
-                {daily && t(' · Personal best ', ' · 个人最佳 ') + localStorage[dailyKey]}
-              </p>
-              {!daily && level < 500 && (
-                <button className="primary" onClick={() => start(level + 1)}>
-                  {t('Next level', '下一关')}
-                  <ArrowRight size={19} />
-                </button>
-              )}
               {daily ? (
-                <a href="/play">
-                  {t('Play the tower', '挑战高塔')}
-                  <ArrowRight size={18} />
-                </a>
+                <DailyResult daily={daily} moves={moves} />
               ) : (
-                <a href="/leaderboard?mode=practice">
-                  <Trophy size={18} />
-                  {t('Submit score', '提交成绩')}
-                </a>
+                <>
+                  <p>
+                    {moves} {t('moves', '步')}
+                  </p>
+                  {level < 500 && (
+                    <button className="primary" onClick={() => start(level + 1)}>
+                      {t('Next level', '下一关')}
+                      <ArrowRight size={19} />
+                    </button>
+                  )}
+                  <a href="/leaderboard?mode=practice">
+                    <Trophy size={18} />
+                    {t('Submit score', '提交成绩')}
+                  </a>
+                </>
               )}
               <button onClick={() => start(level)}>
                 <RotateCcw size={15} />
@@ -612,6 +636,7 @@ export function Game({ daily, t, chime }) {
           </div>
         )}
       </section>
+      {daily && <DailyTimes daily={daily} />}
     </main>
   )
 }
@@ -637,8 +662,8 @@ export function Guide({ t }) {
         <h2>{t('Recycle every scrap', '回收全部余块')}</h2>
         <p>
           {t(
-            'Fill every square, then drag all spare pieces and trimmings into the bin to complete the level. The original game and practice mode save progress separately. The daily puzzle changes at midnight UTC and counts your fewest moves separately.',
-            '填满每一格后，把所有余块和边角料拖入回收区即可过关。原版和练习模式分别保存进度。每日挑战在 UTC 零点更新，单独记录最少步数。',
+            'Fill every square, then drag all spare pieces and trimmings into the bin to complete the level. The original game and practice mode save progress separately. Daily boards reset at midnight UTC. Choose 4 × 4 for one cut or 5 × 5 for two. Timing starts with your first piece, hint or cut.',
+            '填满每一格后，把所有余块和边角料拖入回收区即可过关。原版和练习模式分别保存进度。每日挑战在 UTC 零点更新，4 × 4 可裁切一次，5 × 5 可裁切两次。首次选块、提示或裁切时开始计时。',
           )}
         </p>
         <a className="primary" href="/play">
