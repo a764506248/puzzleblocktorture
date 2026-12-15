@@ -1,6 +1,6 @@
 # Puzzle Tower
 
-浅色像素风的方块游戏和社区排行榜，支持英文和简体中文。前端使用 React 和 Vite，Node.js 服务通过内置的 SQLite 存储成绩。字体、像素插图和图标均随项目提供。
+浅色像素风的方块游戏和社区排行榜，支持英文和简体中文。前端使用 React 和 Vite，本地服务使用 Node.js 和 SQLite，Cloudflare Pages 版本通过 Pages Functions 和 D1 存储成绩和公开评论。字体、像素插图和图标均随项目提供。
 
 [手机预览](docs/mobile.png) · [桌面预览](docs/desktop.png)
 
@@ -8,7 +8,7 @@
 
 ## 原版游戏和练习模式
 
-“开始游戏”通过 iframe 打开 [原作者的 Block Puzzle](https://aaffffffffff123-lang.github.io/block-puzzle/)，对应[作者仓库](https://github.com/aaffffffffff123-lang/block-puzzle)。原版需要联网。加载受限时，可点“打开原版”前往作者网站。仓库中没有收录原版游戏的代码和素材。
+“开始游戏”通过 iframe 打开 [原作者的 Block Puzzle](https://aaffffffffff123-lang.github.io/block-puzzle/)，对应[作者仓库](https://github.com/aaffffffffff123-lang/block-puzzle)。原版需要联网。加载受限时，可刷新游戏或切换到本地练习。作者信息放在游戏下方的玩法介绍里。仓库中没有收录原版游戏的代码和素材。
 
 排行榜由本项目独立运行，原版玩家需手动填报已通过的最高关卡。游戏内的语言、声音和进度由原版管理，在不同网站和浏览器中可能不会同步。
 
@@ -23,13 +23,13 @@ npm ci
 npm run dev
 ```
 
-打开 [原版游戏入口](http://127.0.0.1:5173/play) 或 [排行榜](http://127.0.0.1:5173/leaderboard)。右上角的语言菜单可以切换到简体中文。
+打开 [原版游戏入口](http://127.0.0.1:5173/) 或 [排行榜](http://127.0.0.1:5173/leaderboard)。右上角的语言菜单可以切换到简体中文，中文页面统一使用 `/zh/` 前缀。
 
 | 路径 | 功能 |
 | --- | --- |
-| `/`、`/leaderboard` | 提交最高关卡、查看排名、分页、导出当前页的 1080 × 1920 分享图 |
-| `/play` | 原作者托管的 Block Puzzle，支持全屏和在新标签页打开 |
-| `/play?mode=practice` | 500 关本地拼块练习，支持拖放、裁切、回收、提示、重置和进度保存 |
+| `/leaderboard` | 提交最高关卡、查看排名、分页、导出当前页的 1080 × 1920 分享图 |
+| `/` | 原作者托管的 Block Puzzle，支持刷新和全屏，旧链接 `/play` 重定向到这里 |
+| `/practice` | 500 关本地拼块练习，支持拖放、裁切、回收、提示、重置和进度保存 |
 | `/daily` | 按 UTC 日期更新 4 × 4 和 5 × 5 棋盘，按用时排名 |
 | `/guide` | 游戏规则和排名说明 |
 
@@ -41,7 +41,19 @@ npm run dev
 
 “挑战好友”生成独立的拼图和用时榜，不计入每日连续天数。拿到链接的玩家都能查看该组排名。链接使用当前站点地址，本地回环地址仅适合本机预览。
 
-## 测试和部署
+## 页面和评论
+
+首页的玩法图解、常见问题和作者信息位于游戏下方。每页底部都有 [Christmas Gift Box](https://christmasgiftbox.org/) 免费体验入口和独立的公开评论区。同一页面的中英文版共用评论。每条评论最多 500 个字符，同一浏览器标识的评论间隔为 30 秒。评论按时间倒序展示，每次读取 10 条。
+
+构建命令会预渲染五个页面的中英文版本，并生成 `robots.txt` 和 `sitemap.xml`。正式网址在 [src/site.js](src/site.js) 的 `origin` 中设置为 `https://puzzleblocktorture.dpdns.org`。开发服务器使用客户端渲染，要检查预渲染 HTML 请运行下面的构建和启动命令。
+
+## Cloudflare Pages
+
+准备部署时将项目根目录作为构建目录，使用 Node.js 24、构建命令 `npm run build` 和输出目录 `dist`。仓库根目录的 `functions/` 提供成绩、每日挑战和评论接口。
+
+在 D1 数据库里执行 [migrations/0001.sql](migrations/0001.sql) 建表，将该数据库以变量名 `DB` 绑定到对应的 Pages 环境并重新部署。D1 不会自动导入本地数据或示例玩家。缺少绑定时接口返回 503。只有静态文件时无法共享成绩和评论。域名绑定需要在托管平台单独完成。
+
+## 测试和本地生产预览
 
 ```sh
 npm test
@@ -49,7 +61,7 @@ npm run build
 DEMO=0 npm start
 ```
 
-服务默认监听 <http://127.0.0.1:3000>。部署时需要运行 Node.js 进程并保留可写的持久化目录。单独上传 `dist/` 到 GitHub Pages 无法提供共享排行榜 API。
+服务默认监听 <http://127.0.0.1:3000>。使用 Node.js 自行部署时需要保留可写的持久化目录。下列环境变量只适用于 Node.js 服务。
 
 | 环境变量 | 默认值 | 用途 |
 | --- | --- | --- |

@@ -1,25 +1,30 @@
 import React, { useRef, useState, useEffect } from 'react'
-import { ExternalLink, Maximize, RefreshCw, Trophy, Gamepad2 } from 'lucide-react'
+import { Maximize, RefreshCw, Trophy, Gamepad2 } from 'lucide-react'
 import './original.css'
 
-const url = 'https://aaffffffffff123-lang.github.io/block-puzzle/'
+import { gameUrl as url } from './site'
 
 export function Original({ t }) {
   const frame = useRef()
   const [attempt, setAttempt] = useState(0)
-  const [status, setStatus] = useState('loading')
+  const [status, setStatus] = useState('idle')
   useEffect(() => {
     if (status !== 'loading') return
     const timer = setTimeout(() => setStatus('slow'), 15000)
     return () => clearTimeout(timer)
   }, [status, attempt])
-  const reload = t('Reload original', '重新加载原版')
+  const [canExpand, setCanExpand] = useState(false)
+  useEffect(() => {
+    setCanExpand(document.fullscreenEnabled)
+    setStatus('loading')
+  }, [])
+  const reload = t('Reload game', '重新加载游戏')
   const expand = t('Fullscreen', '全屏')
   async function full() {
     try {
       await frame.current.requestFullscreen()
     } catch {
-      window.open(url, '_blank', 'noopener,noreferrer')
+      setCanExpand(false)
     }
   }
   return (
@@ -38,15 +43,11 @@ export function Original({ t }) {
             >
               <RefreshCw size={18} />
             </button>
-            {document.fullscreenEnabled && (
+            {canExpand && (
               <button title={expand} aria-label={expand} onClick={full}>
                 <Maximize size={19} />
               </button>
             )}
-            <a href={url} target="_blank" rel="noopener noreferrer" title={t('Open original', '打开原版')}>
-              <ExternalLink size={18} />
-              {t('Open original', '打开原版')}
-            </a>
           </div>
         </div>
         <div className="frame-wrap">
@@ -54,46 +55,39 @@ export function Original({ t }) {
             <div role="status" className="frame-loading">
               <img src="/blocks.svg" width="48" alt="" />
               <span>
-                {status === 'loading'
+                {status !== 'slow'
                   ? t('Loading the original game…', '正在加载原版游戏…')
                   : t(
-                      'Taking a while? Try opening the original directly.',
-                      '加载时间较长，可以直接打开原版。',
+                      'Still loading? Refresh the game or try practice mode.',
+                      '加载较慢？可以刷新游戏或先玩练习模式。',
                     )}
               </span>
-              <a href={url} target="_blank" rel="noopener noreferrer">
-                {t('Open original', '打开原版')} <ExternalLink size={16} />
-              </a>
             </div>
           )}
-          <iframe
-            key={attempt}
-            ref={frame}
-            src={url}
-            title={t('Block Puzzle game', '方块拼图游戏')}
-            sandbox="allow-scripts allow-same-origin"
-            referrerPolicy="no-referrer"
-            allowFullScreen
-            onLoad={() => setStatus('ready')}
-          />
+          {status !== 'idle' && (
+            <iframe
+              key={attempt}
+              ref={frame}
+              src={url}
+              title={t('Block Puzzle game', '方块拼图游戏')}
+              sandbox="allow-scripts allow-same-origin"
+              referrerPolicy="no-referrer"
+              allowFullScreen
+              onLoad={() => setStatus('ready')}
+            />
+          )}
         </div>
         <div className="player-bottom">
-          <a href="/play?mode=practice">
+          <a href={t('/practice', '/zh/practice')}>
             <Gamepad2 size={19} />
             {t('Practice mode', '练习模式')}
           </a>
-          <a href="/leaderboard">
+          <a href={t('/leaderboard', '/zh/leaderboard')}>
             <Trophy size={18} />
             {t('Submit score', '提交成绩')}
           </a>
         </div>
       </section>
-      <p>
-        {t(
-          'The original game runs on the creator’s site. Enter your level manually on the leaderboard.',
-          '原版游戏由作者的网站提供，通关后请在排行榜手动填写成绩。',
-        )}
-      </p>
     </main>
   )
 }

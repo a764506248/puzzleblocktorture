@@ -1,6 +1,8 @@
 import { createServer } from 'node:http'
 import { readFile, mkdir } from 'node:fs/promises'
 import { extname } from 'node:path'
+import { api, statusCode } from './store.mjs'
+import { readRoute, pathFor } from './src/site.js'
 import { rankings } from './rankings.mjs'
 
 const dev = process.argv.includes('--dev')
@@ -18,19 +20,19 @@ const types = {
   '.css': 'text/css',
   '.woff2': 'font/woff2',
   '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.xml': 'application/xml; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
 }
-const routes = ['/', '/leaderboard', '/play', '/daily', '/guide']
+
 async function handle(req, res) {
   const url = new URL(req.url, 'http://localhost')
-  const isDaily = url.pathname === '/api/daily'
-  if (isDaily || url.pathname === '/api/scores') {
-    const id = url.searchParams.get('id')
+  if (url.pathname.startsWith('/api/')) {
     res.setHeader('Content-Type', 'application/json')
+    res.setHeader('X-Robots-Tag', 'noindex')
     res.setHeader('Cache-Control', 'no-store')
-    if (req.method === 'GET') {
-      const result = isDaily ? board.daily(id) : board.list(url.searchParams.get('page'))
-      return res.writeHead(result.error ? 400 : 200).end(JSON.stringify(result))
-    }
+    const send = (result) => res.writeHead(statusCode(result)).end(JSON.stringify(result))
+    if (req.method === 'GET') return send(await api(board, url))
     if (req.method !== 'POST') return res.writeHead(405).end()
     if (!req.headers['content-type']?.startsWith('application/json')) return res.writeHead(415).end()
     let data = ''
@@ -45,14 +47,26 @@ async function handle(req, res) {
     } catch {
       return res.writeHead(400).end()
     }
-    const result = isDaily ? board.daily(id, input) : board.submit(input)
-    return res
-      .writeHead(result.error ? (result.error === 'taken' ? 409 : 400) : 200)
-      .end(JSON.stringify(result))
+    return send(await api(board, url, input))
   }
-  if (vite) return vite.middlewares(req, res)
-  const path = routes.includes(url.pathname.replace(/\/$/, '') || '/') ? '/index.html' : url.pathname
-  if (!/^\/(assets\/[\w.-]+|blocks\.svg|index\.html)$/.test(path)) return res.writeHead(404).end()
+  const { route, zh, valid } = readRoute(
+    url.pathname.replace(/\/index\.html$/, '/').replace(/\/how-to-play$/, '/guide'),
+  )
+  const canonical = pathFor(route, zh)
+  if (valid && url.pathname !== canonical) {
+    const practice = route === 'play' && url.searchParams.get('mode') === 'practice'
+    return res.writeHead(301, { Location: practice ? pathFor('practice', zh) : canonical + url.search }).end()
+  }
+  if (route === 'daily' && url.searchParams.has('room')) res.setHeader('X-Robots-Tag', 'noindex,follow')
+  if (vite && !['/sitemap.xml', '/robots.txt'].includes(url.pathname)) return vite.middlewares(req, res)
+  const path = valid ? canonical + (canonical.endsWith('/') ? 'index.html' : '.html') : url.pathname
+  if (
+    !valid &&
+    !/^\/(assets\/[\w.-]+|blocks\.svg|corner\.svg|present\.svg|preview\.png|sitemap\.xml|robots\.txt)$/.test(
+      path,
+    )
+  )
+    return res.writeHead(404, { 'Content-Type': types['.html'] }).end(await readFile('dist/404.html'))
   try {
     const file = await readFile('dist' + path)
     res.writeHead(200, { 'Content-Type': types[extname(path)] || 'application/octet-stream' }).end(file)

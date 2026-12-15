@@ -622,7 +622,7 @@ export function Game({ daily, t, chime }) {
                       <ArrowRight size={19} />
                     </button>
                   )}
-                  <a href="/leaderboard?mode=practice">
+                  <a href={t('/leaderboard?mode=practice', '/zh/leaderboard?mode=practice')}>
                     <Trophy size={18} />
                     {t('Submit score', '提交成绩')}
                   </a>
@@ -666,7 +666,7 @@ export function Guide({ t }) {
             '填满每一格后，把所有余块和边角料拖入回收区即可过关。原版和练习模式分别保存进度。每日挑战在 UTC 零点更新，4 × 4 可裁切一次，5 × 5 可裁切两次。首次选块、提示或裁切时开始计时。',
           )}
         </p>
-        <a className="primary" href="/play">
+        <a className="primary" href={t('/', '/zh/')}>
           {t('Start playing', '开始游戏')}
           <ArrowRight size={20} />
         </a>

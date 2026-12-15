@@ -105,7 +105,7 @@ function ShareLink({ t, room, size, close }) {
   const [mode, setMode] = useState(size)
   const [copied, setCopied] = useState(false)
   const [manual, setManual] = useState(false)
-  const link = location.origin + '/daily?room=' + key + '&size=' + mode
+  const link = location.origin + t('/daily?room=', '/zh/daily?room=') + key + '&size=' + mode
   useEffect(() => {
     dialog.current.showModal()
   }, [])
@@ -182,7 +182,7 @@ export function DailyHeader({ daily }) {
             {room ? t('Friend Challenge', '好友挑战') : t('Daily Challenge', '每日挑战')}
           </h1>
           {room ? (
-            <a href="/daily">{t('Back to today’s puzzles', '返回每日挑战')}</a>
+            <a href={t('/daily', '/zh/daily')}>{t('Back to today’s puzzles', '返回每日挑战')}</a>
           ) : (
             <time>{date} UTC</time>
           )}
@@ -197,7 +197,7 @@ export function DailyHeader({ daily }) {
           {[4, 5].map((n) => (
             <a
               key={n}
-              href={'/daily?size=' + n + (room ? '&room=' + room : '')}
+              href={t('/daily?size=', '/zh/daily?size=') + n + (room ? '&room=' + room : '')}
               onClick={(e) => {
                 if (n === size) e.preventDefault()
               }}
@@ -390,7 +390,7 @@ export function DailyResult({ daily, moves }) {
         </button>
       </div>
       {manual && <input readOnly value={manual} onFocus={(e) => e.target.select()} />}
-      <a href={'/daily?size=' + other + (room ? '&room=' + room : '')}>
+      <a href={t('/daily?size=', '/zh/daily?size=') + other + (room ? '&room=' + room : '')}>
         {t('Try', '挑战')} {other} × {other}
       </a>
     </>

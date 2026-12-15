@@ -1,3 +1,7 @@
+.stage:has(.original) {
+  min-height: auto;
+  padding-bottom: 16px;
+}
 .original {
   max-width: 920px;
   margin: auto;
@@ -35,7 +39,6 @@
   height: 36px;
   border-radius: 12px;
 }
-.player-tools a,
 .player-bottom a {
   font-size: 15px;
   color: #485bd4;
@@ -49,7 +52,6 @@
   color: var(--secondary);
 }
 .player-tools button:hover,
-.player-tools a:hover,
 .player-bottom a:hover {
   background: #e1e7ff;
 }
@@ -75,17 +77,6 @@
   background: #edf9ff;
   text-align: center;
 }
-.frame-loading a {
-  color: #485bd4;
-}
-.original p {
-  font-size: 14px;
-  text-align: center;
-  color: #385176;
-  margin: 16px auto;
-  max-width: 92%;
-  text-wrap: balance;
-}
 @media (max-width: 760px) {
   .original {
     padding: 10px 0;
@@ -103,7 +94,6 @@
   .player-bottom {
     gap: 2px;
   }
-  .player-tools a,
   .player-bottom a {
     padding: 8px 7px;
     font-size: 12px;
@@ -112,15 +102,8 @@
   .frame-wrap {
     height: clamp(480px, calc(100svh - 251px), 760px);
   }
-  .original p {
-    font-size: 12px;
-  }
 }
 @media (max-width: 360px) {
-  .player-tools a {
-    font-size: 11px;
-    white-space: nowrap;
-  }
   .player-tools button {
     width: 30px;
   }

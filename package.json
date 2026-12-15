@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "node server.mjs --dev",
-    "build": "vite build",
+    "build": "vite build && node build-pages.mjs && node scripts/check-pages.mjs",
     "start": "node server.mjs",
     "test": "node --test"
   },

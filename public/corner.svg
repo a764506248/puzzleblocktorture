@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 320">
+<defs>
+<pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle r="1.7" cx="4" cy="4" fill="#b4e3df"/></pattern>
+<g id="a"><rect width="54" height="54" rx="10" fill="currentColor"/><path d="M8 48H46Q50 48 50 42" fill="none" stroke="#253567" stroke-opacity=".12" stroke-linecap="round" stroke-width="6"/><path d="M8 19V9h18" stroke="white" stroke-opacity=".56" stroke-width="5" fill="none" stroke-linejoin="round" stroke-linecap="round"/></g>
+<g id="pink" color="#ff91a7"><use href="#a"/><use href="#a" y="57"/><use href="#a" y="57" x="-57"/></g>
+</defs>
+<rect width="460" height="320" fill="#e1faf2"/><rect width="460" height="320" fill="url(#dots)"/>
+<rect x="20" y="34" width="258" height="258" rx="19" fill="#ba764b"/><rect x="20" y="29" width="258" height="258" rx="19" fill="#ffca86" stroke="#d89557" stroke-width="3"/>
+<rect x="32" y="41" width="234" height="234" rx="13" fill="#fff1db" stroke="#b57b54" stroke-width="3"/>
+<g transform="translate(36 45)">
+<g color="#ffbc51"><use href="#a"/><use href="#a" x="57"/><use href="#a" x="114"/><use href="#a" y="57"/></g>
+<g color="#8e90fa"><use href="#a" x="171"/><use href="#a" x="171" y="57"/><use href="#a" x="114" y="57"/><use href="#a" x="57" y="57"/></g>
+<g color="#53dabc"><use href="#a" y="114"/><use href="#a" x="57" y="114"/><use href="#a" x="114" y="114"/><use href="#a" y="171"/><use href="#a" x="57" y="171"/></g>
+<path fill="#ffe0dd" stroke="#dc6378" stroke-width="3" stroke-linejoin="round" stroke-dasharray="7 5" d="M174 117h48v105H117v-48h57z"/>
+</g>
+<use href="#pink" x="379" y="78"/>
+<path fill="none" stroke="#4b5f9d" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 12" d="M389 207q-25 53-94 25"/>
+<path fill="none" stroke="#4b5f9d" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M314 221l-23 7 8 23"/>
+</svg>

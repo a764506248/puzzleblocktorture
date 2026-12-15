@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { createRoot } from 'react-dom/client'
+import { createRoot, hydrateRoot } from 'react-dom/client'
+import { readRoute, pathFor, translate, metadata } from './site'
+import { PageDetails } from './info'
 import {
   BookOpen,
   CalendarDays,
@@ -32,27 +34,17 @@ import { playerToken } from './player'
 import { Daily, Game, Guide } from './play'
 import { saveCard } from './share'
 
-const zh = localStorage.lang === 'zh'
-export const t = (en, cn) => (zh ? cn : en)
-const pages = [
-  ['play', Gamepad2, t('Play', '开始游戏')],
-  ['daily', CalendarDays, t('Daily', '每日挑战')],
-  ['leaderboard', Trophy, t('Leaderboard', '排行榜')],
-  ['guide', BookOpen, t('How to Play', '玩法说明')],
-]
-const route = location.pathname.split('/')[1] || 'leaderboard'
-const original = route === 'play' && new URLSearchParams(location.search).get('mode') !== 'practice'
+const current = readRoute(typeof location === 'undefined' ? '/' : location.pathname)
+const t = translate(current.zh)
 const devices = { Desktop: Monitor, Mobile: Smartphone, Chromebook: Laptop }
 const deviceName = (d) => ({ Desktop: t('Desktop', '电脑'), Mobile: t('Mobile', '手机') })[d] ?? d
-const defaultDevice = /CrOS/.test(navigator.userAgent)
+const userAgent = globalThis.navigator?.userAgent || ''
+const defaultDevice = /CrOS/.test(userAgent)
   ? 'Chromebook'
-  : /Mobile|Android/.test(navigator.userAgent)
+  : /Mobile|Android/.test(userAgent)
     ? 'Mobile'
     : 'Desktop'
-const title =
-  route === 'leaderboard' ? t('Tower Leaderboard', '高塔排行榜') : pages.find(([key]) => key === route)?.[2]
-document.documentElement.lang = zh ? 'zh-CN' : 'en'
-document.title = title + ' · Puzzle Tower'
+const title = t('Tower Leaderboard', '高塔排行榜')
 let audio
 export function chime(win = false) {
   if (localStorage.sound === 'off' || !window.AudioContext) return
@@ -71,8 +63,19 @@ export function chime(win = false) {
     osc.stop(start + 0.19)
   })
 }
-function Header() {
-  const [sound, setSound] = useState(localStorage.sound !== 'off')
+function Header({ route, zh, t }) {
+  const pages = [
+    ['play', Gamepad2, t('Play', '开始游戏')],
+    ['daily', CalendarDays, t('Daily', '每日挑战')],
+    ['leaderboard', Trophy, t('Leaderboard', '排行榜')],
+    ['guide', BookOpen, t('How to Play', '玩法说明')],
+  ]
+  const [sound, setSound] = useState(true)
+  const [query, setQuery] = useState('')
+  useEffect(() => {
+    setSound(localStorage.sound !== 'off')
+    setQuery(location.search)
+  }, [])
   const [open, setOpen] = useState(false)
   const menu = useRef()
   useEffect(() => {
@@ -89,7 +92,7 @@ function Header() {
   return (
     <header>
       <div className="bar">
-        <a href="/" className="logo">
+        <a href={pathFor('play', zh)} className="logo">
           <img width="40" src="/blocks.svg" alt="" />
           <span>
             Puzzle <b>Tower</b>
@@ -97,14 +100,14 @@ function Header() {
         </a>
         <nav>
           {pages.map(([key, Icon, label]) => (
-            <a key={key} aria-current={route === key ? 'page' : undefined} href={'/' + key}>
+            <a key={key} aria-current={route === key ? 'page' : undefined} href={pathFor(key, zh)}>
               <Icon size={20} />
               {label}
             </a>
           ))}
         </nav>
         <div className="tools">
-          {!original && (
+          {route !== 'play' && (
             <button
               className="sound"
               aria-label={sound ? t('Mute', '静音') : t('Enable sound', '开启声音')}
@@ -133,8 +136,7 @@ function Header() {
                   <button
                     key={key}
                     onClick={() => {
-                      localStorage.lang = key
-                      location.reload()
+                      location.assign(pathFor(route, key === 'zh') + query)
                     }}
                   >
                     {label}
@@ -493,25 +495,48 @@ function Board() {
     </main>
   )
 }
-function App() {
+export function App({ route, zh }) {
+  const t = translate(zh)
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
   return (
     <>
-      <Header />
+      <Header {...{ route, zh, t }} />
       <div className="stage">
         <Landscape />
-        {original ? (
+        {route === 'play' ? (
           <Original t={t} />
-        ) : route === 'daily' ? (
-          <Daily t={t} chime={chime} />
-        ) : route === 'play' ? (
-          <Game t={t} chime={chime} />
         ) : route === 'guide' ? (
           <Guide t={t} />
+        ) : !mounted ? (
+          <main className="loading-page">
+            <h1>{metadata(route, zh).title.split(' | ')[0]}</h1>
+          </main>
+        ) : route === 'daily' ? (
+          <Daily t={t} chime={chime} />
+        ) : route === 'practice' ? (
+          <Game t={t} chime={chime} />
         ) : (
           <Board />
         )}
       </div>
+      <PageDetails {...{ route, zh, t }} />
     </>
   )
 }
-createRoot(document.querySelector('#root')).render(<App />)
+
+if (typeof document !== 'undefined') {
+  const root = document.querySelector('#root')
+  const { route, zh } = current
+  if (route === 'play' && new URLSearchParams(location.search).get('mode') === 'practice') {
+    location.replace(pathFor('practice', zh))
+  } else if (current.valid) {
+    const app = <App route={route} zh={zh} />
+    if (root.hasChildNodes()) hydrateRoot(root, app)
+    else {
+      document.documentElement.lang = zh ? 'zh-CN' : 'en'
+      document.title = metadata(route, zh).title
+      createRoot(root).render(app)
+    }
+  }
+}
