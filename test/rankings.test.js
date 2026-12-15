@@ -5,7 +5,6 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { rankings } from '../rankings.mjs'
-import { puzzle, toggle } from '../src/puzzle.js'
 
 const player = { name: 'Ace', level: 14, token: randomUUID(), device: 'Mobile', note: 'First run' }
 
@@ -58,14 +57,5 @@ test('pagination finds submitted score, disabling fixtures preserves saved playe
     clean.close()
   } finally {
     rmSync(dir, { recursive: true })
-  }
-})
-
-test('all 500 boards and daily samples can be solved with their hints', () => {
-  for (let n = 1; n <= 520; n++) {
-    const level = n <= 500 ? n : 20261201 + n - 501
-    const { solution, size, board } = puzzle(level)
-    assert.ok(board.some(Boolean))
-    assert.equal(solution.reduce((b, i) => toggle(b, i, size), board).some(Boolean), false)
   }
 })

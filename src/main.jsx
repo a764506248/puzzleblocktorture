@@ -27,6 +27,7 @@ import '@fontsource-variable/fredoka'
 import '@fontsource-variable/nunito'
 import './style.css'
 import { Avatar, crown, Landscape, Medal, pad, Pixel, trophy } from './art'
+import { Original } from './original'
 import { Game, Guide } from './play'
 import { saveCard } from './share'
 
@@ -39,6 +40,7 @@ const pages = [
   ['guide', BookOpen, t('How to Play', '玩法说明')],
 ]
 const route = location.pathname.split('/')[1] || 'leaderboard'
+const original = route === 'play' && new URLSearchParams(location.search).get('mode') !== 'practice'
 const devices = { Desktop: Monitor, Mobile: Smartphone, Chromebook: Laptop }
 const deviceName = (d) => ({ Desktop: t('Desktop', '电脑'), Mobile: t('Mobile', '手机') })[d] ?? d
 const defaultDevice = /CrOS/.test(navigator.userAgent)
@@ -101,18 +103,20 @@ function Header() {
           ))}
         </nav>
         <div className="tools">
-          <button
-            className="sound"
-            aria-label={sound ? t('Mute', '静音') : t('Enable sound', '开启声音')}
-            title={sound ? t('Mute', '静音') : t('Enable sound', '开启声音')}
-            onClick={() => {
-              localStorage.sound = sound ? 'off' : 'on'
-              setSound(!sound)
-              chime()
-            }}
-          >
-            {sound ? <Volume2 /> : <VolumeX />}
-          </button>
+          {!original && (
+            <button
+              className="sound"
+              aria-label={sound ? t('Mute', '静音') : t('Enable sound', '开启声音')}
+              title={sound ? t('Mute', '静音') : t('Enable sound', '开启声音')}
+              onClick={() => {
+                localStorage.sound = sound ? 'off' : 'on'
+                setSound(!sound)
+                chime()
+              }}
+            >
+              {sound ? <Volume2 /> : <VolumeX />}
+            </button>
+          )}
           <div className="lang" ref={menu}>
             <button aria-expanded={open} onClick={() => setOpen(!open)}>
               <Globe size={19} />
@@ -148,7 +152,7 @@ function Header() {
 function ScoreForm({ onSubmit, busy, notice }) {
   const [device, setDevice] = useState(localStorage.device || defaultDevice)
   const [note, setNote] = useState('')
-  const best = Number(localStorage.best || 0)
+  const best = location.search === '?mode=practice' ? Number(localStorage.patchBest || 0) : 0
   const [level, setLevel] = useState(best || '')
   return (
     <form
@@ -497,7 +501,9 @@ function App() {
       <Header />
       <div className="stage">
         <Landscape />
-        {route === 'play' || route === 'daily' ? (
+        {original ? (
+          <Original t={t} />
+        ) : route === 'play' || route === 'daily' ? (
           <Game daily={route === 'daily'} t={t} chime={chime} />
         ) : route === 'guide' ? (
           <Guide t={t} />

@@ -1,0 +1,130 @@
+.original {
+  max-width: 920px;
+  margin: auto;
+  padding: 20px 0;
+}
+.player-shell {
+  background: white;
+  border: 2px solid #c1d9f1;
+  border-radius: 22px;
+  box-shadow:
+    0 5px 0 #91b8db66,
+    0 12px 30px #4876ac19;
+  overflow: hidden;
+}
+.player-bar,
+.player-bar > div,
+.player-bottom {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+}
+.player-bar,
+.player-bottom {
+  padding: 12px 20px;
+}
+.original .player-bar h1 {
+  font-size: 27px;
+  text-shadow: none;
+  letter-spacing: 0;
+}
+.player-bar a,
+.player-tools button {
+  color: var(--secondary);
+  font-size: 14px;
+}
+.player-tools button {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+}
+.player-tools a,
+.player-bottom a {
+  font-size: 15px;
+  color: #485bd4;
+  background: #edf0ff;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-weight: 850;
+}
+.player-bottom a:first-child {
+  background: transparent;
+  color: var(--secondary);
+}
+.player-tools button:hover,
+.player-tools a:hover,
+.player-bottom a:hover {
+  background: #e1e7ff;
+}
+.frame-wrap {
+  position: relative;
+  height: clamp(490px, calc(100svh - 265px), 840px);
+  background: #ecf7ff;
+}
+.frame-wrap iframe {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border: 0;
+}
+.frame-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  flex-direction: column;
+  background: #edf9ff;
+  text-align: center;
+}
+.frame-loading a {
+  color: #485bd4;
+}
+.original p {
+  font-size: 14px;
+  text-align: center;
+  color: #385176;
+  margin: 16px auto;
+  max-width: 92%;
+  text-wrap: balance;
+}
+@media (max-width: 760px) {
+  .original {
+    padding: 10px 0;
+    margin: 0 -6px;
+  }
+  .player-bar,
+  .player-bottom {
+    padding: 9px 10px;
+  }
+  .player-bar > div:first-child {
+    align-items: start;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .original .player-bar h1 {
+    font-size: 20px;
+  }
+  .player-bar a {
+    font-size: 11px;
+  }
+  .player-bar .player-tools,
+  .player-bar,
+  .player-bottom {
+    gap: 2px;
+  }
+  .player-tools a,
+  .player-bottom a {
+    padding: 8px 7px;
+    font-size: 12px;
+    gap: 5px;
+  }
+  .frame-wrap {
+    height: clamp(480px, calc(100svh - 251px), 760px);
+  }
+  .original p {
+    font-size: 12px;
+  }
+}

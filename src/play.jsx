@@ -1,73 +1,592 @@
-import React, { useState } from 'react'
-import { ArrowRight, Lightbulb, RotateCcw, Trophy } from 'lucide-react'
-import { Pixel, pad, trophy } from './art'
-import { puzzle, toggle } from './puzzle'
+import React, { useEffect, useRef, useState } from 'react'
+import {
+  ArrowRight,
+  Lightbulb,
+  RotateCcw,
+  Scissors,
+  Trophy,
+  X,
+  Recycle,
+  Flag,
+  LayoutGrid,
+  Undo2,
+  Hand,
+  Check,
+} from 'lucide-react'
+import { Pixel, trophy } from './art'
+import { puzzle, boardOf, move, cut, split, complete, fits, hint } from './puzzle'
 import './play.css'
+
+const colors = [
+  ['#ff9ba8', '#d5627b', '#ffd4c7'],
+  ['#63dcb6', '#249d92', '#aaffd7'],
+  ['#ffca5b', '#db8834', '#ffeb95'],
+  ['#b497ff', '#8061d2', '#e4cdff'],
+  ['#75bbff', '#427ed1', '#bef0ff'],
+  ['#ffa578', '#d57756', '#ffd7ac'],
+  ['#d3e971', '#91b353', '#efffbd'],
+  ['#9aabff', '#6b78cc', '#c3d1ff'],
+]
+const unit = 60
+
+// The outline is drawn before the centers and connecting bands, so neighboring
+// squares share a continuous edge but disconnected pieces remain distinct.
+function Patch({ piece: p, happy = false, focus = false, target = false, hover = false }) {
+  const [fill, edge, light] = colors[p.color]
+  const links = []
+  for (const c of p.cells) {
+    for (const b of p.cells) {
+      if (b.x === c.x + 1 && b.y === c.y) links.push([c.x * unit + 40, c.y * unit + 4, 40, 52])
+      if (b.x === c.x && b.y === c.y + 1) links.push([c.x * unit + 4, c.y * unit + 40, 52, 40])
+    }
+  }
+  const face = p.cells.reduce((best, c) => {
+    const score = (v) => Math.hypot(v.x - (p.w - 1) / 2, v.y - (p.h - 1) / 2)
+    return score(c) < score(best) ? c : best
+  })
+  return (
+    <g className={focus ? 'glowing' : ''} data-patch={p.id}>
+      {p.cells.map(({ x, y }, i) => (
+        <rect key={i} x={unit * x + 1} y={unit * y + 1} width="58" height="58" rx="12" fill={edge} />
+      ))}
+      {links.map(([x, y, w, h], i) => (
+        <rect key={i} x={x - 3} y={y - 3} width={w + 6} height={h + 6} fill={edge} />
+      ))}
+      {p.cells.map(({ x, y }, i) => (
+        <rect key={i} x={unit * x + 4} y={unit * y + 4} width="52" height="49" rx="9" fill={fill} />
+      ))}
+      {links.map(([x, y, w, h], i) => (
+        <rect key={i} x={x} y={y} width={w} height={h - 3} fill={fill} />
+      ))}
+      {p.cells
+        .filter((c) =>
+          [
+            [1, 1],
+            [0, 1],
+            [1, 0],
+          ].every(([dx, dy]) => p.cells.some((b) => b.x === c.x + dx && b.y === c.y + dy)),
+        )
+        .map((c) => (
+          <rect
+            key={c.x + '-' + c.y}
+            x={(c.x + 1) * unit - 12}
+            y={(c.y + 1) * unit - 14}
+            width="24"
+            height="24"
+            fill={fill}
+          />
+        ))}
+      {p.cells.map(({ x, y }, i) => (
+        <g key={i} transform={`translate(${x * unit} ${y * unit})`}>
+          <rect
+            x="6"
+            y="6"
+            width="48"
+            height="45"
+            rx="8"
+            fill="none"
+            stroke="#fff"
+            strokeWidth="1.6"
+            strokeDasharray="4 5"
+            opacity=".53"
+          />
+          <path d="M11 19v-4q0-4 4-4h7" fill="none" stroke={light} strokeWidth="5" strokeLinecap="round" />
+        </g>
+      ))}
+      <g
+        transform={`translate(${face.x * unit + 30} ${face.y * unit + 29})`}
+        stroke="#363454"
+        strokeWidth="4"
+        fill="none"
+        strokeLinecap="round"
+      >
+        {happy ? <path d="M-16-2q4-7 8 0 M8-2q4-7 8 0" /> : <path d="M-11-5v5 M11-5v5" />}
+        {hover ? (
+          <circle cy="7" r="3" fill="#363454" />
+        ) : (
+          <path d={target ? 'M-5 8q5-6 10 0' : 'M-5 5q5 6 10 0'} strokeWidth="3" />
+        )}
+        <path d="M-18 5h5 M13 5h5" stroke="#ef6e80" strokeWidth="5" opacity=".8" />
+      </g>
+    </g>
+  )
+}
+function Tile({ p, ...args }) {
+  return (
+    <svg viewBox={`0 0 ${unit * p.w} ${unit * p.h}`} aria-hidden="true">
+      <Patch piece={p} {...args} />
+    </svg>
+  )
+}
+
+function Cutter({ p, t, close, onCut, guide }) {
+  const dialog = useRef()
+  const origin = useRef()
+  const [seam, setSeam] = useState(guide)
+  const [invalid, setInvalid] = useState(false)
+  useEffect(() => {
+    dialog.current.showModal()
+  }, [])
+  const point = (e) => {
+    const box = e.currentTarget.getBoundingClientRect()
+    return { x: ((e.clientX - box.left) * p.w) / box.width, y: ((e.clientY - box.top) * p.h) / box.height }
+  }
+  function lineAt(e) {
+    const end = point(e),
+      start = origin.current
+    const dx = Math.abs(end.x - start.x),
+      dy = Math.abs(end.y - start.y)
+    if (Math.max(dx, dy) < 0.37) return null
+    const axis = dx > dy ? 'y' : 'x'
+    const line = Math.round((start[axis] + end[axis]) / 2)
+    if (Math.abs(start[axis] - end[axis]) > 0.65 || !split(p, axis, line)) return null
+    return { axis, line }
+  }
+  const vertical = seam?.axis === 'x'
+  return (
+    <dialog ref={dialog} className="cut-dialog" onCancel={close}>
+      <section>
+        <button className="close" onClick={close} aria-label={t('Close', '关闭')}>
+          <X />
+        </button>
+        <h2>
+          <Scissors />
+          {t('Cut a piece', '裁切拼块')}
+        </h2>
+        <p>
+          {t(
+            'Drag along a seam to split the piece in two. Release to cut.',
+            '沿格子间的缝隙横向或纵向划动，松手切成两块。',
+          )}
+        </p>
+        <svg
+          className="cut-piece"
+          style={{ width: Math.min(290, 80 * p.w, (260 * p.w) / p.h) }}
+          viewBox={`0 0 ${unit * p.w} ${unit * p.h}`}
+          onPointerDown={(e) => {
+            if (!e.isPrimary) return
+            origin.current = point(e)
+            e.currentTarget.setPointerCapture(e.pointerId)
+          }}
+          onPointerMove={(e) => {
+            if (e.isPrimary && origin.current) setSeam(lineAt(e))
+          }}
+          onPointerCancel={() => {
+            origin.current = null
+            setSeam(guide)
+          }}
+          onPointerUp={(e) => {
+            if (!e.isPrimary || !origin.current) return
+            const chosen = lineAt(e)
+            origin.current = null
+            if (chosen) onCut(chosen)
+            else {
+              setInvalid(true)
+              setSeam(guide)
+            }
+          }}
+        >
+          <Patch piece={p} target />
+          {seam && (
+            <line
+              stroke="#30335a"
+              strokeWidth="4"
+              strokeDasharray="8 4"
+              x1={vertical ? seam.line * unit : 0}
+              x2={vertical ? seam.line * unit : p.w * unit}
+              y1={vertical ? 0 : seam.line * unit}
+              y2={vertical ? p.h * unit : seam.line * unit}
+            />
+          )}
+        </svg>
+        {invalid && (
+          <p role="status">
+            {t(
+              'Follow a straight seam that leaves two connected shapes.',
+              '请沿直线裁切，切出的两块各自都要连成一片。',
+            )}
+          </p>
+        )}
+        <button className="cancel-cut" onClick={close}>
+          {t('Cancel', '取消')}
+        </button>
+      </section>
+    </dialog>
+  )
+}
+
+const onTable = (p) => !p.pos && !p.recycled
+const inside = (el, x, y) => {
+  const b = el.getBoundingClientRect()
+  return x >= b.left && x <= b.right && y >= b.top && y <= b.bottom
+}
 
 export function Game({ daily, t, chime }) {
   const [date] = useState(() => new Date().toISOString().slice(0, 10))
-  const [level, setLevel] = useState(() =>
-    daily ? Number(date.replaceAll('-', '')) : Math.min(500, Number(localStorage.best || 0) + 1),
+  const [game, setGame] = useState(() =>
+    puzzle(daily ? Number(date.replaceAll('-', '')) : Math.min(500, Number(localStorage.patchBest || 0) + 1)),
   )
-  const [game, setGame] = useState(() => puzzle(level))
-  const [hint, setHint] = useState(null)
-  const { size, board, moves, solution } = game
-  const won = !board.some(Boolean)
-  function start(next) {
-    setLevel(next)
-    setGame(puzzle(next))
-    setHint(null)
+  const [advice, setAdvice] = useState(null)
+  const [selected, setSelected] = useState(null)
+  const [tool, setTool] = useState(false)
+  const [cutting, setCutting] = useState(null)
+  const [drag, setDrag] = useState(null)
+  const [message, setMessage] = useState('')
+  const grab = useRef()
+  const board = useRef(),
+    bench = useRef(),
+    bin = useRef()
+  const { size, level, pieces, moves, cuts } = game
+  const slots = boardOf(game)
+  const filled = slots.filter((v) => v !== null).length
+  const full = filled === size * size
+  const won = complete(game)
+  const picked = pieces[selected]
+  const loose = pieces.filter(onTable)
+  const dailyKey = 'patch-' + date
+  function clear() {
+    setTool(false)
+    setCutting(null)
+    setAdvice(null)
+    setMessage('')
+    setSelected(null)
+    setDrag(null)
+    grab.current = null
   }
-  function press(i) {
-    if (won) return
-    const next = toggle(board, i, size)
-    const cleared = !next.some(Boolean)
-    chime(cleared)
-    setHint(null)
-    setGame({
-      size,
-      board: next,
-      moves: moves + 1,
-      solution: solution.includes(i) ? solution.filter((v) => v !== i) : [...solution, i],
-    })
-    if (cleared) {
-      if (daily)
-        localStorage['daily-' + date] = Math.min(moves + 1, Number(localStorage['daily-' + date] || Infinity))
-      else localStorage.best = Math.max(Number(localStorage.best || 0), level)
+  function apply(next) {
+    clear()
+    if (game === next) return
+    setGame(next)
+    const win = complete(next)
+    chime(win)
+    if (win) {
+      if (daily) localStorage[dailyKey] = Math.min(next.moves, Number(localStorage[dailyKey] || Infinity))
+      else localStorage.patchBest = Math.max(level, Number(localStorage.patchBest || 0))
     }
   }
+  function start(n) {
+    clear()
+    setGame(puzzle(n))
+  }
+  function select(p) {
+    if (tool) {
+      if (p.pos || p.cells.length === 1) {
+        setMessage(t('Choose a loose piece with at least two squares.', '请选择工作台上至少含两格的拼块。'))
+        return
+      }
+      setCutting(p)
+      return
+    }
+    setAdvice(null)
+    setMessage('')
+    setSelected(p.id === selected ? null : p.id)
+  }
+  function begin(e, p, box) {
+    if (!e.isPrimary || e.button !== 0 || won || grab.current) return
+    e.stopPropagation()
+    if (tool) {
+      if (p.pos) select(p)
+      return
+    }
+    const b = board.current.getBoundingClientRect()
+    const cell = b.width / size
+    const offsetX = p.pos ? (e.clientX - b.left) / cell - p.pos.x : ((e.clientX - box.left) * p.w) / box.width
+    const offsetY = p.pos ? (e.clientY - b.top) / cell - p.pos.y : ((e.clientY - box.top) * p.h) / box.height
+    grab.current = { id: p.id, x: e.clientX, y: e.clientY, offsetX, offsetY, cell, pointer: e.pointerId }
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+  function track(e, final = false) {
+    const g = grab.current
+    if (!g || e.pointerId !== g.pointer) return
+    const p = pieces[g.id]
+    const x = e.clientX,
+      y = e.clientY
+    if (!g.started && Math.hypot(x - g.x, y - g.y) < 5) {
+      if (final) {
+        grab.current = null
+        select(p)
+      }
+      return
+    }
+    g.started = true
+    const b = board.current.getBoundingClientRect()
+    const left = x - g.offsetX * g.cell,
+      top = y - g.offsetY * g.cell
+    const pos = { x: Math.round((left - b.left) / g.cell), y: Math.round((top - b.top) / g.cell) }
+    const valid = fits(game, p, pos)
+    const recycle = inside(bin.current, x, y)
+    if (!final) {
+      setDrag({ ...g, left, top, pos, valid, recycle })
+      return
+    }
+    grab.current = null
+    setDrag(null)
+    if (recycle) apply(move(game, p.id, 'bin'))
+    else if (valid) apply(move(game, p.id, pos))
+    else if (p.pos && inside(bench.current, x, y)) apply(move(game, p.id, null))
+    else if (inside(board.current, x, y))
+      setMessage(t('Try an empty space that fits the whole piece.', '这里放不下，请换个空位。'))
+  }
+  function tapBoard(e) {
+    if (!picked || tool) return
+    const b = board.current.getBoundingClientRect()
+    const x = Math.floor(((e.clientX - b.left) * size) / b.width),
+      y = Math.floor(((e.clientY - b.top) * size) / b.height)
+    const pos = picked.cells.map((c) => ({ x: x - c.x, y: y - c.y })).find((pos) => fits(game, picked, pos))
+    if (pos) apply(move(game, picked.id, pos))
+    else setMessage(t('No room here. Try another square.', '这里放不下，请换个位置。'))
+  }
+  function showHint() {
+    const h = hint(game)
+    clear()
+    setAdvice(h)
+    if (h?.type === 'cut') setTool(true)
+  }
+  const tips = {
+    place: t('Fit the glowing piece into the marked squares.', '将发光的拼块放到标记处。'),
+    remove: t('Move the glowing piece back to the workbench.', '把发光的拼块拖回工作台。'),
+    cut: t('Tap the glowing piece, then slice along the dashed line.', '点击发光的拼块，再沿虚线划开。'),
+    bin: t('Recycle the glowing piece.', '请回收发光的余块。'),
+    reset: t(
+      'Restart to restore the pieces used by the suggested solution.',
+      '提示所需的拼块已被裁切或回收，重开可恢复。',
+    ),
+  }
+  const help =
+    message ||
+    tips[advice?.type] ||
+    (tool
+      ? t('Choose a piece on the workbench to cut.', '选择工作台上的一块拼块进行裁切。')
+      : full
+        ? t('The tray is full! Recycle the remaining pieces.', '棋盘已填满！把余块拖到回收区。')
+        : t('Drag pieces into the tray, then recycle the leftovers.', '拖动拼块填满棋盘，再回收所有余块。'))
+  const ghost = drag?.valid ? drag : !drag && advice?.type === 'place' ? advice : null
   return (
-    <main className="solo">
-      <div className="panel game">
-        <Pixel rows={won ? trophy : pad} size={50} />
-        <h1>
-          {daily ? t('Daily Challenge', '每日挑战') : t('Tower Level ', '高塔第 ') + level + t('', ' 关')}
-        </h1>
-        <p>
-          {daily
-            ? date + ' UTC'
-            : t('Highest cleared level: ', '已通过的最高关卡：') + (localStorage.best || 0)}
-        </p>
-        <p>
-          {t(
-            'Turn off every colored block. Tap to flip a block and its four neighbors.',
-            '熄灭所有彩色方块。点击可翻转自身和上下左右的方块。',
-          )}
-        </p>
-        <div className="grid" style={{ gridTemplateColumns: 'repeat(' + size + ',1fr)' }}>
-          {board.map((on, i) => (
+    <main className="workshop">
+      <section
+        className="panel work-panel"
+        onPointerMove={(e) => track(e)}
+        onPointerUp={(e) => track(e, true)}
+        onPointerCancel={() => {
+          grab.current = null
+          setDrag(null)
+        }}
+      >
+        <div className="work-title">
+          <h1>
+            <Flag fill="#7887ff" size={26} />
+            {daily ? t('Daily Challenge', '每日挑战') : t('Level ', '第 ') + level + t('', ' 关')}
+          </h1>
+          <span>
+            {daily ? (
+              date + ' UTC'
+            ) : (
+              <>
+                <Trophy size={17} />
+                {t('Best', '最高关卡')} {localStorage.patchBest || 0}
+              </>
+            )}
+          </span>
+        </div>
+        <div className="work-body">
+          <div className="tray-area">
+            <div className="part-title">
+              <h2>
+                <LayoutGrid size={19} />
+                {t('Tray', '拼图盘')}
+              </h2>
+              <b className={full ? 'filled' : ''}>
+                {filled} / {slots.length}
+              </b>
+            </div>
+            <div className="wood">
+              <svg
+                className="tray"
+                ref={board}
+                viewBox={`0 0 ${size * unit} ${size * unit}`}
+                onPointerDown={(e) => {
+                  const target = e.target.closest('[data-patch]')
+                  if (target) begin(e, pieces[Number(target.dataset.patch)])
+                  else tapBoard(e)
+                }}
+              >
+                {slots.map((_, i) => (
+                  <rect
+                    key={i}
+                    x={(i % size) * unit + 1}
+                    y={Math.floor(i / size) * unit + 1}
+                    width="58"
+                    height="58"
+                    rx="5"
+                    fill={((i % size) + Math.floor(i / size)) % 2 ? '#ffebcb' : '#fff2db'}
+                  />
+                ))}
+                {pieces
+                  .filter((p) => p.pos)
+                  .map((p) => (
+                    <g
+                      key={p.id}
+                      transform={`translate(${p.pos.x * unit} ${p.pos.y * unit})`}
+                      opacity={drag?.id === p.id ? 0.24 : 1}
+                    >
+                      <Patch piece={p} happy focus={advice?.id === p.id || selected === p.id} />
+                    </g>
+                  ))}
+                {ghost &&
+                  pieces[ghost.id].cells.map(({ x, y }, i) => (
+                    <rect
+                      key={i}
+                      x={(ghost.pos.x + x) * unit + 3}
+                      y={(ghost.pos.y + y) * unit + 3}
+                      width="54"
+                      height="54"
+                      rx="8"
+                      fill="#8580ff55"
+                      stroke="#5f5cd9"
+                      strokeDasharray="6 4"
+                      strokeWidth="3"
+                      pointerEvents="none"
+                    />
+                  ))}
+              </svg>
+            </div>
+            <div className="game-tools">
+              <button onClick={() => start(level)}>
+                <RotateCcw />
+                {t('Restart', '重开')}
+              </button>
+              <button onClick={showHint}>
+                <Lightbulb />
+                {t('Hint', '提示')}
+              </button>
+              {level > 1 && (
+                <button
+                  aria-pressed={tool}
+                  disabled={!cuts}
+                  onClick={() => {
+                    clear()
+                    if (!tool) {
+                      setTool(true)
+                      if (picked && onTable(picked) && picked.cells.length > 1) setCutting(picked)
+                    }
+                  }}
+                >
+                  <Scissors />
+                  {t('Cut', '裁切')} ×{cuts}
+                </button>
+              )}
+            </div>
+          </div>
+          <div className="parts-area">
+            <div className="part-title">
+              <h2>
+                <Hand size={19} />
+                {t('Workbench', '工作台')}
+              </h2>
+              <b>
+                {loose.length} {t(loose.length === 1 ? 'piece' : 'pieces', '块')}
+              </b>
+            </div>
+            <div
+              className="bench"
+              ref={bench}
+              style={{ '--rows': Math.ceil(pieces.length / 3) }}
+              onClick={(e) => {
+                if (e.target === bench.current && picked?.pos) apply(move(game, selected, null))
+              }}
+            >
+              {pieces.map((p) =>
+                onTable(p) ? (
+                  <button
+                    key={p.id}
+                    className={'piece' + (advice?.id === p.id || selected === p.id ? ' chosen' : '')}
+                    aria-label={t('Piece ', '拼块 ') + (p.id + 1)}
+                    aria-pressed={selected === p.id}
+                    style={{ opacity: drag?.id === p.id ? 0.22 : 1 }}
+                    onPointerDown={(e) =>
+                      begin(e, p, e.currentTarget.querySelector('svg').getBoundingClientRect())
+                    }
+                    onClick={(e) => {
+                      if (tool || e.detail === 0) select(p)
+                    }}
+                  >
+                    <div
+                      style={{
+                        aspectRatio: p.w + '/' + p.h,
+                        width: 'min(92%, ' + p.w * 43 + 'px, ' + (p.w / p.h) * 90 + 'cqh)',
+                      }}
+                    >
+                      <Tile p={p} target={tool} />
+                    </div>
+                  </button>
+                ) : (
+                  <button
+                    key={'slot' + p.id}
+                    className="empty-slot"
+                    aria-label={
+                      p.pos ? t('Return piece ', '取回拼块 ') + (p.id + 1) : t('Recycled', '已回收')
+                    }
+                    disabled={p.recycled}
+                    onClick={() => apply(move(game, p.id, null))}
+                  >
+                    {p.pos ? (
+                      <>
+                        <Check className="slot-check" />
+                        <Undo2 className="slot-undo" />
+                      </>
+                    ) : (
+                      <Recycle />
+                    )}
+                  </button>
+                ),
+              )}
+            </div>
             <button
-              key={i}
-              aria-label={t('Block ', '方块 ') + (i + 1)}
-              aria-pressed={on}
-              className={hint === i ? 'hint' : ''}
-              disabled={won}
-              onClick={() => press(i)}
-            />
-          ))}
-          {won && (
-            <div className="cleared">
-              <h2>{t('Puzzle cleared!', '通关啦！')}</h2>
+              ref={bin}
+              className={'recycler' + (drag?.recycle || full ? ' ready' : '')}
+              onClick={() =>
+                picked
+                  ? apply(move(game, selected, 'bin'))
+                  : setMessage(t('Drag a spare piece here to recycle it.', '将余块拖到这里回收。'))
+              }
+            >
+              <Recycle size={23} />
+              {t('Recycle', '回收区')}
+            </button>
+          </div>
+        </div>
+        <div className="work-foot" role="status">
+          <span>{help}</span>
+          <strong>
+            {moves} {t('moves', '步')}
+          </strong>
+        </div>
+        {cutting && (
+          <Cutter
+            t={t}
+            p={cutting}
+            close={clear}
+            guide={advice?.id === cutting.id ? advice : null}
+            onCut={(s) => apply(cut(game, cutting.id, s.axis, s.line))}
+          />
+        )}
+        {drag && (
+          <div
+            className="moving"
+            style={{ left: drag.left, top: drag.top, width: pieces[drag.id].w * drag.cell }}
+          >
+            <Tile p={pieces[drag.id]} hover={drag.recycle} />
+          </div>
+        )}
+        {won && (
+          <div className="win-cover">
+            <div className="win" role="status">
+              <Pixel rows={trophy} size={62} />
+              <h2>{t('Perfect fit!', '挑战成功！')}</h2>
+              <p>
+                {moves} {t('moves', '步')}
+                {daily && t(' · Personal best ', ' · 个人最佳 ') + localStorage[dailyKey]}
+              </p>
               {!daily && level < 500 && (
                 <button className="primary" onClick={() => start(level + 1)}>
                   {t('Next level', '下一关')}
@@ -80,61 +599,46 @@ export function Game({ daily, t, chime }) {
                   <ArrowRight size={18} />
                 </a>
               ) : (
-                <a href="/leaderboard">
+                <a href="/leaderboard?mode=practice">
                   <Trophy size={18} />
                   {t('Submit score', '提交成绩')}
                 </a>
               )}
+              <button onClick={() => start(level)}>
+                <RotateCcw size={15} />
+                {t('Play again', '再玩一次')}
+              </button>
             </div>
-          )}
-        </div>
-        <div className="actions">
-          <button onClick={() => start(level)}>
-            <RotateCcw size={17} />
-            {t('Reset', '重置')}
-          </button>
-          <strong>
-            {moves} {t('moves', '步')}
-          </strong>
-          <button disabled={won} onClick={() => setHint(solution[0])}>
-            <Lightbulb size={18} />
-            {t('Hint', '提示')}
-          </button>
-        </div>
-        {daily && localStorage['daily-' + date] && (
-          <p>
-            {t('Today’s personal best: ', '今日个人最佳步数：')}
-            {localStorage['daily-' + date]}
-          </p>
+          </div>
         )}
-      </div>
+      </section>
     </main>
   )
 }
 export function Guide({ t }) {
   return (
-    <main className="solo">
-      <section className="panel guide">
+    <main className="manual">
+      <section className="panel">
         <h1>{t('How to Play', '玩法说明')}</h1>
-        <h2>{t('Clear the tower', '挑战高塔')}</h2>
+        <h2>{t('Fill the tray', '填满拼图盘')}</h2>
         <p>
           {t(
-            'Your goal is to turn every colored block gray. Tap any square to flip its color and the colors directly above, below, left and right. Diagonal blocks stay put.',
-            '把所有彩色方块变成灰色即可过关。点击任意方块会翻转自身以及上下左右方块的颜色，斜角方块保持不变。',
+            'Drag pieces from the workbench onto the squares. Each piece keeps its orientation. Drag a piece back out to change the layout. In practice mode, you can also tap a piece and then an empty square.',
+            '把拼块从工作台拖到棋盘上。拼块方向固定，拖回工作台即可取回。练习模式还可以先选中拼块再点空格放置。',
           )}
         </p>
-        <h2>{t('Find your next move', '找到下一步')}</h2>
+        <h2>{t('Trim the edges', '裁掉多余部分')}</h2>
         <p>
           {t(
-            'A corner changes only three squares. Tap a block twice to undo its effect. Hint outlines a useful move in gold, and Reset restores the starting board.',
-            '点击角落只会影响三个方块。重复点击两次即可抵消效果。点击提示查看金色标记，点击重置回到初始布局。',
+            'From level 2, choose Cut and pick a loose piece. Swipe along a horizontal or vertical seam to separate two connected shapes. You have one cut, or two on a 6 × 6 tray. Hint marks a suggested move. Restart restores cut or recycled pieces.',
+            '从第 2 关起，点击裁切并选择工作台上的拼块，沿横缝或竖缝划动，把它分成两个连通的拼块。每关可裁切一次，6 × 6 棋盘可裁切两次。点击提示可以查看建议，重开能恢复已裁切或回收的拼块。',
           )}
         </p>
-        <h2>{t('Climb and compare', '查看排名')}</h2>
+        <h2>{t('Recycle every scrap', '回收全部余块')}</h2>
         <p>
           {t(
-            'Clear up to 500 tower levels. This browser remembers your progress and fills in your best level on the leaderboard. Daily gives everyone the same puzzle each UTC day and tracks your fewest moves separately.',
-            '高塔共有 500 关，本浏览器会保存进度，并在排行榜中预填最高关卡。每日挑战按 UTC 日期更新，所有玩家题目相同，单独记录你的最少步数。',
+            'Fill every square, then drag all spare pieces and trimmings into the bin to complete the level. The original game and practice mode save progress separately. The daily puzzle changes at midnight UTC and counts your fewest moves separately.',
+            '填满每一格后，把所有余块和边角料拖入回收区即可过关。原版和练习模式分别保存进度。每日挑战在 UTC 零点更新，单独记录最少步数。',
           )}
         </p>
         <a className="primary" href="/play">
