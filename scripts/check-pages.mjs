@@ -61,7 +61,7 @@ for (const page of pages) {
       assert.ok(desc.replaceAll('&amp;', '&').length <= 160, desc)
     }
     const x = new URL(html.match(/href="(https:\/\/x.com\/intent\/tweet[^"]+)"/)[1].replaceAll('&amp;', '&'))
-    assert.equal(x.searchParams.get('url'), socialOrigin + path + '?card=2')
+    assert.equal(x.searchParams.get('url'), socialOrigin + path)
     assert.ok(head.includes(`<meta property="og:url" content="${socialOrigin + path}">`), path)
     assert.ok(head.includes('<meta name="twitter:card" content="summary_large_image">'), path)
     for (const tag of ['name="twitter:image"', 'property="og:image"']) {

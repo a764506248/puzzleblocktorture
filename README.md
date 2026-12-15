@@ -49,7 +49,7 @@ npm run dev
 
 页面、练习成绩、排行榜、每日用时和好友邀请可以分享到 X，需用户在 X 确认发布。分享使用当前站点地址，保留每日挑战的尺寸与房间参数。房间链接公开后，其他人也可以进入。
 
-分享卡片使用 [src/site.js](src/site.js) 中的 `socialOrigin`，目前指向可访问的 Workers 域名。X 分享按钮附加 `card=2`，让新分享链接与旧的无图链接区分开。确认正式域名的首页与 `/preview.png` 均可通过 HTTPS 公开访问后，可将 `socialOrigin` 改为 `origin` 并重新构建。
+分享卡片使用 [src/site.js](src/site.js) 中的 `socialOrigin`，目前指向可访问的 Workers 域名。每次点击“分享到 X”时，分享网址的 `card` 参数会更新为当前毫秒时间戳。普通复制链接和 SEO 规范网址保持不变。确认正式域名的首页与 `/preview.png` 均可通过 HTTPS 公开访问后，可将 `socialOrigin` 改为 `origin` 并重新构建。
 
 构建命令会预渲染 72 个页面，校验标题、描述、规范网址、语言链接、站内链接和 X 分享入口，并生成 `robots.txt` 和 `sitemap.xml`。正式网址在 [src/site.js](src/site.js) 的 `origin` 中设置为 `https://puzzleblocktorture.dpdns.org`。开发服务器使用客户端渲染，要检查预渲染 HTML 请运行下面的构建和启动命令。
 

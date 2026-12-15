@@ -41,13 +41,27 @@ export function AuthorLink({ t }) {
   )
 }
 
+function xIntent(text, url) {
+  return 'https://x.com/intent/tweet?' + new URLSearchParams({ text, url })
+}
+
 export function XLink({ text, url, t }) {
-  const target = new URL(url)
-  // Give X a fresh URL for pages previously cached without an image.
-  if (target.origin === socialOrigin) target.searchParams.set('card', '2')
-  const intent = 'https://x.com/intent/tweet?' + new URLSearchParams({ text, url: target.href })
+  // Keep the prerendered URL stable and timestamp each share before navigation.
+  function refreshIntent(event) {
+    const target = new URL(url)
+    target.searchParams.set('card', String(Date.now()))
+    event.currentTarget.href = xIntent(text, target.href)
+  }
   return (
-    <a className="x-link" href={intent} target="_blank" rel="nofollow noopener noreferrer">
+    <a
+      className="x-link"
+      href={xIntent(text, url)}
+      onClick={refreshIntent}
+      onAuxClick={refreshIntent}
+      onContextMenu={refreshIntent}
+      target="_blank"
+      rel="nofollow noopener noreferrer"
+    >
       <XMark />
       {t('Share on X', '分享到 X', 'X でシェア', 'X에 공유')}
     </a>
