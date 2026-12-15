@@ -1,6 +1,6 @@
 # Puzzle Tower
 
-浅色像素风的方块游戏和社区排行榜，支持英文和简体中文。前端使用 React 和 Vite，本地服务使用 Node.js 和 SQLite，Cloudflare Workers 版本通过 D1 存储成绩和公开评论。字体、像素插图和图标均随项目提供。
+浅色像素风的方块游戏和社区排行榜，支持英文、简体中文、日文和韩文。前端使用 React 和 Vite，本地服务使用 Node.js 和 SQLite，Cloudflare Workers 版本通过 D1 存储成绩和公开评论。字体、像素插图和图标均随项目提供。
 
 [手机预览](docs/mobile.png) · [桌面预览](docs/desktop.png)
 
@@ -23,7 +23,7 @@ npm ci
 npm run dev
 ```
 
-打开 [原版游戏入口](http://127.0.0.1:5173/) 或 [排行榜](http://127.0.0.1:5173/leaderboard)。右上角的语言菜单可以切换到简体中文，中文页面统一使用 `/zh/` 前缀。
+打开 [原版游戏入口](http://127.0.0.1:5173/) 或 [排行榜](http://127.0.0.1:5173/leaderboard)。顶部菜单和页脚都可切换当前页面的语言。英文使用根路径，简体中文、日文和韩文分别使用 `/zh/`、`/ja/` 和 `/ko/` 前缀。
 
 | 路径 | 功能 |
 | --- | --- |
@@ -45,11 +45,11 @@ npm run dev
 
 首页的玩法图解、常见问题和作者信息位于游戏下方。每页底部都有 [Christmas Gift Box](https://christmasgiftbox.org/) 免费体验入口和独立的公开评论区。同一页面的不同语言版本共用评论。每条评论最多 500 个字符，同一浏览器标识的评论间隔为 30 秒。评论按时间倒序展示，每次读取 10 条。
 
-五个主页面和十篇专题攻略都有英文、简体中文版。首页还提供日文和韩文，进入未翻译的功能时使用英文。攻略由 [src/lessons.js](src/lessons.js) 管理，练习第 1、2、5、13 关的步骤图通过本站拼图引擎生成。首页默认进入 Play。
+五个主页面、十篇专题攻略及关于本站、常见问题和隐私说明都提供四种语言。页脚按游戏、攻略和帮助分组，顶部与页脚均有[本站作者的 X 主页](https://x.com/jinxinlr)入口。攻略由 [src/lessons.js](src/lessons.js) 管理，练习第 1、2、5、13 关的步骤图通过本站拼图引擎生成。首页默认进入 Play。
 
 页面、练习成绩、排行榜、每日用时和好友邀请可以分享到 X，需用户在 X 确认发布。分享使用当前站点地址，保留每日挑战的尺寸与房间参数。房间链接公开后，其他人也可以进入。
 
-构建命令会预渲染 32 个页面，校验标题、描述、规范网址、语言链接、站内链接和 X 分享入口，并生成 `robots.txt` 和 `sitemap.xml`。正式网址在 [src/site.js](src/site.js) 的 `origin` 中设置为 `https://puzzleblocktorture.dpdns.org`。开发服务器使用客户端渲染，要检查预渲染 HTML 请运行下面的构建和启动命令。
+构建命令会预渲染 72 个页面，校验标题、描述、规范网址、语言链接、站内链接和 X 分享入口，并生成 `robots.txt` 和 `sitemap.xml`。正式网址在 [src/site.js](src/site.js) 的 `origin` 中设置为 `https://puzzleblocktorture.dpdns.org`。开发服务器使用客户端渲染，要检查预渲染 HTML 请运行下面的构建和启动命令。
 
 ## Cloudflare Workers
 

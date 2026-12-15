@@ -145,8 +145,7 @@
   resize: vertical;
   min-height: 90px;
 }
-.discussion form div,
-.reading footer {
+.discussion form div {
   display: flex;
   align-items: center;
   gap: 13px;
@@ -190,16 +189,6 @@
   grid-column: 2/4;
   white-space: pre-wrap;
   margin: 0;
-}
-.reading footer {
-  margin: 32px 0 0;
-  gap: 22px;
-  font-size: 14px;
-  color: #4b6084;
-}
-.reading footer a:first-child {
-  font: 600 19px var(--title);
-  margin-right: auto;
 }
 @media (max-width: 780px) {
   .intro-copy {
@@ -255,13 +244,6 @@
     font-size: 14px;
     padding: 9px 11px;
   }
-  .reading footer {
-    flex-wrap: wrap;
-    gap: 12px;
-  }
-  .reading footer a:first-child {
-    font-size: 16px;
-  }
   .reader-comment {
     grid-template-columns: 32px auto;
   }
@@ -279,9 +261,6 @@
   }
   .lower h2 {
     font-size: 21px;
-  }
-  .reading footer {
-    font-size: 12px;
   }
 }
 .social-row,

@@ -80,11 +80,11 @@ export function Original({ t }) {
           )}
         </div>
         <div className="player-bottom">
-          <a href={t('/practice', '/zh/practice')}>
+          <a href={t('/practice', '/zh/practice', '/ja/practice', '/ko/practice')}>
             <Gamepad2 size={19} />
             {t('Practice mode', '练习模式', '練習', '연습 모드')}
           </a>
-          <a href={t('/leaderboard', '/zh/leaderboard')}>
+          <a href={t('/leaderboard', '/zh/leaderboard', '/ja/leaderboard', '/ko/leaderboard')}>
             <Trophy size={18} />
             {t('Submit score', '提交成绩', 'スコアを登録', '기록 등록')}
           </a>

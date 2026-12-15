@@ -12,13 +12,40 @@ export function shareUrl(route, locale, params, base) {
   return url.href
 }
 
+function XMark() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
+      <path d="M18.9 2H22l-7.3 8.4L23.2 22h-6.7l-5.3-7-6.1 7H2l7.7-8.9L1.5 2h6.9l4.8 6.4L18.9 2Zm-1.2 18h1.8L7.4 3.9h-2Z" />
+    </svg>
+  )
+}
+export function AuthorLink({ t }) {
+  const label = t(
+    'Puzzle Tower creator @jinxinlr on X',
+    '在 X 上关注本站作者 @jinxinlr',
+    'サイト運営者 @jinxinlr の X',
+    '사이트 운영자 @jinxinlr의 X',
+  )
+  return (
+    <a
+      className="author-x"
+      href="https://x.com/jinxinlr"
+      target="_blank"
+      rel="me noopener noreferrer"
+      title={label}
+      aria-label={label}
+    >
+      <XMark />
+      @jinxinlr
+    </a>
+  )
+}
+
 export function XLink({ text, url, t }) {
   const intent = 'https://x.com/intent/tweet?' + new URLSearchParams({ text, url })
   return (
     <a className="x-link" href={intent} target="_blank" rel="nofollow noopener noreferrer">
-      <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
-        <path d="M18.9 2H22l-7.3 8.4L23.2 22h-6.7l-5.3-7-6.1 7H2l7.7-8.9L1.5 2h6.9l4.8 6.4L18.9 2Zm-1.2 18h1.8L7.4 3.9h-2Z" />
-      </svg>
+      <XMark />
       {t('Share on X', '分享到 X', 'X でシェア', 'X에 공유')}
     </a>
   )

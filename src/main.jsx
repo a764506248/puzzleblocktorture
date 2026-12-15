@@ -30,24 +30,30 @@ import {
 import '@fontsource-variable/fredoka'
 import '@fontsource-variable/nunito'
 import './style.css'
+import './footer.css'
 import { Avatar, crown, Landscape, Medal, pad, Pixel, trophy } from './art'
 import { Original } from './original'
 import { playerToken } from './player'
 import { Daily, Game, Guide } from './play'
-import { XLink } from './social'
+import { SitePage } from './footer'
+import { sitePages } from './site-pages'
+import { XLink, AuthorLink } from './social'
 import { saveCard } from './share'
 
 const current = readRoute(typeof location === 'undefined' ? '/' : location.pathname)
 const t = translate(current.locale)
 const devices = { Desktop: Monitor, Mobile: Smartphone, Chromebook: Laptop }
-const deviceName = (d) => ({ Desktop: t('Desktop', '电脑'), Mobile: t('Mobile', '手机') })[d] ?? d
+const deviceName = (d) =>
+  ({ Desktop: t('Desktop', '电脑', 'パソコン', '컴퓨터'), Mobile: t('Mobile', '手机', 'スマホ', '모바일') })[
+    d
+  ] ?? d
 const userAgent = globalThis.navigator?.userAgent || ''
 const defaultDevice = /CrOS/.test(userAgent)
   ? 'Chromebook'
   : /Mobile|Android/.test(userAgent)
     ? 'Mobile'
     : 'Desktop'
-const title = t('Tower Leaderboard', '高塔排行榜')
+const title = t('Tower Leaderboard', '高塔排行榜', 'タワーランキング', '타워 순위')
 let audio
 export function chime(win = false) {
   if (localStorage.sound === 'off' || !window.AudioContext) return
@@ -66,7 +72,7 @@ export function chime(win = false) {
     osc.stop(start + 0.19)
   })
 }
-function Header({ route, locale, t }) {
+function Header({ route, locale, t, query }) {
   const pages = [
     ['play', Gamepad2, t('Play', '开始游戏', 'プレイ', '플레이')],
     ['daily', CalendarDays, t('Daily', '每日挑战', 'デイリー', '오늘의 도전')],
@@ -74,10 +80,8 @@ function Header({ route, locale, t }) {
     ['guide', BookOpen, t('How to Play', '玩法说明', '遊び方', '게임 방법')],
   ]
   const [sound, setSound] = useState(true)
-  const [query, setQuery] = useState('')
   useEffect(() => {
     setSound(localStorage.sound !== 'off')
-    setQuery(location.search)
   }, [])
   const [open, setOpen] = useState(false)
   const menu = useRef()
@@ -110,11 +114,20 @@ function Header({ route, locale, t }) {
           ))}
         </nav>
         <div className="tools">
+          <AuthorLink t={t} />
           {route !== 'play' && (
             <button
               className="sound"
-              aria-label={sound ? t('Mute', '静音') : t('Enable sound', '开启声音')}
-              title={sound ? t('Mute', '静音') : t('Enable sound', '开启声音')}
+              aria-label={
+                sound
+                  ? t('Mute', '静音', '消音', '음소거')
+                  : t('Enable sound', '开启声音', '音をオンにする', '소리 켜기')
+              }
+              title={
+                sound
+                  ? t('Mute', '静音', '消音', '음소거')
+                  : t('Enable sound', '开启声音', '音をオンにする', '소리 켜기')
+              }
               onClick={() => {
                 localStorage.sound = sound ? 'off' : 'on'
                 setSound(!sound)
@@ -182,16 +195,16 @@ function ScoreForm({ onSubmit, busy, notice }) {
           autoComplete="nickname"
           defaultValue={localStorage.nickname || ''}
           pattern=".*\S.*"
-          placeholder={t('Enter your nickname', '输入你的昵称')}
+          placeholder={t('Enter your nickname', '输入你的昵称', 'ニックネームを入力', '닉네임 입력')}
           maxLength={16}
         />
       </label>
       <label>
-        {t('Highest Level', '最高关卡')} <span>(1–500)</span>
+        {t('Highest Level', '最高关卡', '最高レベル', '최고 레벨')} <span>(1–500)</span>
         <input
           type="number"
           inputMode="numeric"
-          placeholder={t('Enter level', '输入关卡数')}
+          placeholder={t('Enter level', '输入关卡数', 'レベルを入力', '레벨 입력')}
           min="1"
           max="500"
           required
@@ -200,7 +213,7 @@ function ScoreForm({ onSubmit, busy, notice }) {
         />
       </label>
       <fieldset>
-        <legend>{t('Device', '设备')}</legend>
+        <legend>{t('Device', '设备', '端末', '기기')}</legend>
         <div className="device-options">
           {Object.entries(devices).map(([key, Icon]) => (
             <button
@@ -219,18 +232,18 @@ function ScoreForm({ onSubmit, busy, notice }) {
         </div>
       </fieldset>
       <label className="note">
-        {t('Short Note', '留言')} <span>({t('optional', '选填')})</span>
+        {t('Short Note', '留言', 'ひとこと', '한마디')} <span>({t('optional', '选填', '任意', '선택')})</span>
         <textarea
           value={note}
           maxLength={60}
           onChange={(e) => setNote(e.target.value)}
-          placeholder={t('Say something…', '说点什么吧…')}
+          placeholder={t('Say something…', '说点什么吧…', 'メッセージを書く…', '한마디 남기기…')}
         />
         <small>{note.length}/60</small>
       </label>
       <button className="primary" disabled={busy}>
         <Send size={19} />
-        {t('Submit Score', '提交成绩')}
+        {t('Submit Score', '提交成绩', 'スコアを登録', '기록 등록')}
       </button>
       {notice && (
         <div role="status" className={notice.error ? 'error' : 'success'}>
@@ -256,12 +269,19 @@ function Share({ rows, close }) {
       }}
     >
       <section>
-        <button className="close" onClick={close} aria-label={t('Close', '关闭')}>
+        <button className="close" onClick={close} aria-label={t('Close', '关闭', '閉じる', '닫기')}>
           <X />
         </button>
         <Pixel rows={trophy} size={53} />
-        <h2>{t('Share Rankings', '分享排行榜')}</h2>
-        <p>{t('Save this page of scores as a 9:16 story card.', '将本页成绩保存为 9:16 竖版图片。')}</p>
+        <h2>{t('Share Rankings', '分享排行榜', 'ランキングを共有', '순위 공유')}</h2>
+        <p>
+          {t(
+            'Save this page of scores as a 9:16 story card.',
+            '将本页成绩保存为 9:16 竖版图片。',
+            'このページの順位を縦長の画像（9:16）で保存します。',
+            '현재 페이지의 순위를 9:16 세로 이미지로 저장하세요.',
+          )}
+        </p>
         <button
           className="primary"
           disabled={working}
@@ -278,14 +298,28 @@ function Share({ rows, close }) {
           }}
         >
           <Download size={20} />
-          {t('Download PNG', '下载 PNG 图片')}
+          {t('Download PNG', '下载 PNG 图片', 'PNG を保存', 'PNG 저장')}
         </button>
         <XLink
-          text={t('Can you beat the top level on Puzzle Tower?', '来挑战方块拼图高塔排行榜！')}
+          text={t(
+            'Can you beat the top level on Puzzle Tower?',
+            '来挑战方块拼图高塔排行榜！',
+            'Puzzle Tower の最高記録に挑戦しよう！',
+            'Puzzle Tower 최고 기록에 도전해 보세요!',
+          )}
           url={location.origin + pathFor('leaderboard', current.locale)}
           t={t}
         />
-        {failed && <p>{t('Unable to save the image. Please retry.', '保存失败，请重试。')}</p>}
+        {failed && (
+          <p>
+            {t(
+              'Unable to save the image. Please retry.',
+              '保存失败，请重试。',
+              '保存できませんでした。もう一度お試しください。',
+              '저장에 실패했어요. 다시 시도하세요.',
+            )}
+          </p>
+        )}
       </section>
     </dialog>
   )
@@ -294,17 +328,17 @@ function RankingTable({ data, refresh, busy, failed, highlight }) {
   const [sharing, setSharing] = useState(false)
   const { page = 1, pages = 1, rows = [], total = 0 } = data || {}
   const start = Math.max(1, Math.min(pages - 4, page - 2))
-  const reload = t('Refresh rankings', '刷新排名')
+  const reload = t('Refresh rankings', '刷新排名', '順位を更新', '순위 새로고침')
   return (
     <section className="panel rankings" aria-busy={busy}>
       <div className="ranking-heading">
         <h2>
           <Pixel rows={crown} size={32} />
-          {t('Global Rankings', '全球排名')}
+          {t('Global Rankings', '全球排名', '世界ランキング', '세계 순위')}
         </h2>
         <span className="count">
           <Users size={15} />
-          {total} {t(total === 1 ? 'player' : 'players', '人')}
+          {total} {t(total === 1 ? 'player' : 'players', '人', '人', '명')}
         </span>
         <button
           className="refresh"
@@ -319,21 +353,21 @@ function RankingTable({ data, refresh, busy, failed, highlight }) {
           className="share"
           disabled={!rows.length}
           onClick={() => setSharing(true)}
-          aria-label={t('Share', '分享')}
+          aria-label={t('Share', '分享', '共有', '공유')}
         >
           <Share2 size={17} />
-          <span>{t('Share', '分享')}</span>
+          <span>{t('Share', '分享', '共有', '공유')}</span>
         </button>
       </div>
       <table>
         <thead>
           <tr>
             {[
-              t('Rank', '排名'),
-              t('Player', '玩家'),
-              t('Level', '关卡'),
-              t('Device', '设备'),
-              t('Note', '留言'),
+              t('Rank', '排名', '順位', '순위'),
+              t('Player', '玩家', 'プレイヤー', '플레이어'),
+              t('Level', '关卡', 'レベル', '레벨'),
+              t('Device', '设备', '端末', '기기'),
+              t('Note', '留言', 'ひとこと', '한마디'),
             ].map((c) => (
               <th key={c}>{c}</th>
             ))}
@@ -346,7 +380,10 @@ function RankingTable({ data, refresh, busy, failed, highlight }) {
               <tr key={name} className={highlight === name ? 'highlight' : ''}>
                 <td>{rank <= 3 ? <Medal rank={rank} /> : rank}</td>
                 <td>
-                  <div className="player" title={sample ? t('Example player', '示例玩家') : name}>
+                  <div
+                    className="player"
+                    title={sample ? t('Example player', '示例玩家', 'サンプル', '예시 플레이어') : name}
+                  >
                     <Avatar id={avatar} />
                     <b dir="auto">{name}</b>
                   </div>
@@ -368,12 +405,24 @@ function RankingTable({ data, refresh, busy, failed, highlight }) {
       </table>
       {failed ? (
         <button className="retry" onClick={() => refresh(page)}>
-          {t('Could not refresh. Try again', '加载失败，点此重试')}
+          {t(
+            'Could not refresh. Try again',
+            '加载失败，点此重试',
+            '読み込み失敗。再試行',
+            '불러오기 실패. 다시 시도',
+          )}
         </button>
       ) : (
         !rows.length && (
           <p className="empty">
-            {busy ? t('Loading…', '加载中…') : t('Be the first to post a score!', '还没有成绩，快来抢沙发！')}
+            {busy
+              ? t('Loading…', '加载中…', '読み込み中…', '불러오는 중…')
+              : t(
+                  'Be the first to post a score!',
+                  '还没有成绩，快来抢沙发！',
+                  '最初のスコアを登録しよう！',
+                  '첫 기록을 남겨 보세요!',
+                )}
           </p>
         )
       )}
@@ -381,7 +430,7 @@ function RankingTable({ data, refresh, busy, failed, highlight }) {
         <button
           disabled={page === 1 || busy}
           onClick={() => refresh(page - 1)}
-          aria-label={t('Previous page', '上一页')}
+          aria-label={t('Previous page', '上一页', '前のページ', '이전 페이지')}
         >
           <ChevronLeft size={18} />
         </button>
@@ -398,7 +447,7 @@ function RankingTable({ data, refresh, busy, failed, highlight }) {
         <button
           disabled={page === pages || busy}
           onClick={() => refresh(page + 1)}
-          aria-label={t('Next page', '下一页')}
+          aria-label={t('Next page', '下一页', '次のページ', '다음 페이지')}
         >
           <ChevronRight size={18} />
         </button>
@@ -433,8 +482,18 @@ function Board() {
           error: true,
           text:
             next.error === 'taken'
-              ? t('That nickname is taken. Try another.', '昵称已被使用，请换一个。')
-              : t('Check your name, level and note.', '请检查昵称、关卡数和留言。'),
+              ? t(
+                  'That nickname is taken. Try another.',
+                  '昵称已被使用，请换一个。',
+                  '使用中の名前です。別の名前を選んでください。',
+                  '이미 사용 중인 닉네임이에요. 다른 이름을 입력하세요.',
+                )
+              : t(
+                  'Check your name, level and note.',
+                  '请检查昵称、关卡数和留言。',
+                  '名前、レベル、メッセージをご確認ください。',
+                  '닉네임, 레벨, 한마디를 확인하세요.',
+                ),
         })
         return
       }
@@ -448,13 +507,29 @@ function Board() {
             ? t(
                 `Kept your best level (${level}). Rank #${rank}.`,
                 `保留最高纪录第 ${level} 关，排名第 ${rank}。`,
+                `最高レベル ${level} を維持。現在 ${rank} 位です。`,
+                `최고 레벨 ${level} 유지. 현재 ${rank}위예요.`,
               )
-            : t(`Score saved! You're #${rank}.`, `提交成功！你排在第 ${rank} 名。`),
+            : t(
+                `Score saved! You're #${rank}.`,
+                `提交成功！你排在第 ${rank} 名。`,
+                `登録しました！現在 ${rank} 位です。`,
+                `등록 완료! 현재 ${rank}위예요.`,
+              ),
         })
         chime(!next.kept)
       } else if (data) chime()
     } catch {
-      if (score) setNotice({ error: true, text: t('Could not submit. Please retry.', '提交失败，请重试。') })
+      if (score)
+        setNotice({
+          error: true,
+          text: t(
+            'Could not submit. Please retry.',
+            '提交失败，请重试。',
+            '登録できませんでした。再試行してください。',
+            '등록하지 못했어요. 다시 시도하세요.',
+          ),
+        })
       else setFailed(true)
     } finally {
       setBusy(false)
@@ -472,6 +547,8 @@ function Board() {
           {t(
             'Share your highest level and see how you stack up worldwide!',
             '晒出你的最高关卡，看看你在全球玩家中的排名！',
+            'クリアした最高レベルを登録して、世界のプレイヤーと比べよう！',
+            '가장 높이 올라간 레벨을 등록하고 전 세계 플레이어와 비교해 보세요!',
           )}
         </p>
       </div>
@@ -483,18 +560,27 @@ function Board() {
         <details>
           <summary>
             <CircleHelp size={17} />
-            {t('How rankings work', '排名规则')}
+            {t('How rankings work', '排名规则', '順位の決め方', '순위 집계 방식')}
             <ChevronDown size={16} />
           </summary>
           <p>
             {t(
               'Post your highest cleared tower level. Only a higher level updates your entry. Ties go to the earlier score. Use the same browser and nickname to update your record. Scores and notes are public and self-reported.',
               '提交已通过的最高关卡。只有更高的关卡才会更新纪录，同分时先提交的玩家优先。请使用相同浏览器和昵称更新纪录。成绩由玩家自行填写，成绩和留言会公开显示。',
+              'クリアした最高レベルを自己申告で登録します。記録を更新するには同じブラウザと名前を使ってください。同点なら先に登録した人が上位です。記録とメッセージは公開されます。',
+              '직접 클리어한 최고 레벨을 등록하세요. 같은 브라우저와 닉네임을 사용하며 더 높은 기록만 반영됩니다. 동점이면 먼저 등록한 사람이 앞섭니다. 기록과 한마디는 공개됩니다.',
             )}
           </p>
         </details>
         {!!data?.examples && (
-          <small>{t(`Includes ${data.examples} example players`, `含 ${data.examples} 位示例玩家`)}</small>
+          <small>
+            {t(
+              `Includes ${data.examples} example players`,
+              `含 ${data.examples} 位示例玩家`,
+              `サンプル ${data.examples} 人を含む`,
+              `예시 플레이어 ${data.examples}명 포함`,
+            )}
+          </small>
         )}
       </div>
     </main>
@@ -504,15 +590,18 @@ export function App({ route, locale }) {
   const t = translate(locale)
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
+  const query = mounted ? location.search : ''
   return (
     <>
-      <Header {...{ route, locale, t }} />
+      <Header {...{ route, locale, t, query }} />
       <div className="stage">
         <Landscape />
         {route === 'play' ? (
           <Original t={t} />
         ) : route === 'guide' ? (
           <Guide t={t} />
+        ) : sitePages[route] ? (
+          <SitePage {...{ route, locale, t }} />
         ) : topics.includes(route) ? (
           <Lesson {...{ route, locale, t }} />
         ) : !mounted ? (
@@ -527,7 +616,7 @@ export function App({ route, locale }) {
           <Board />
         )}
       </div>
-      <PageDetails {...{ route, locale, t }} />
+      <PageDetails {...{ route, locale, t, query }} />
     </>
   )
 }

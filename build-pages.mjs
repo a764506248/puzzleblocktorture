@@ -38,10 +38,11 @@ try {
           '@id': siteId,
           url: origin + '/',
           name: 'Puzzle Tower',
+          creator: { '@type': 'Person', name: '@jinxinlr', url: 'https://x.com/jinxinlr' },
           inLanguage: Object.values(languages).map((l) => l.code),
         },
         {
-          '@type': 'WebPage',
+          '@type': route === 'about' ? ['WebPage', 'AboutPage'] : 'WebPage',
           '@id': canonical + '#page',
           url: canonical,
           name: title,
@@ -81,7 +82,7 @@ try {
                   {
                     '@type': 'ListItem',
                     position: 2,
-                    name: t('How to Play', '玩法说明'),
+                    name: t('How to Play', '玩法说明', '遊び方', '게임 방법'),
                     item: origin + pathFor('guide', locale),
                   },
                 ]

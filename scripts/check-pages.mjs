@@ -18,6 +18,20 @@ for (const page of pages) {
     const url = origin + path
     urls.push(url)
     const html = await readFile('dist' + path + (path.endsWith('/') ? 'index.html' : '.html'), 'utf8')
+    const footer = html.match(/<footer[^>]*>([\s\S]*?)<\/footer>/)?.[1]
+    assert.ok(footer, path)
+    const localeLinks = [...footer.matchAll(/<a [^>]*hreflang="([^"]+)"[^>]*href="([^"]+)"/gi)].map(
+      ([, code, href]) => [code, href],
+    )
+    assert.deepEqual(
+      localeLinks,
+      localesFor(page).map((key) => [languages[key].code, pathFor(page, key)]),
+      path,
+    )
+    for (const key of ['about', 'privacy', 'faq'])
+      assert.ok(footer.includes('href="' + pathFor(key, locale) + '"'), path)
+    for (const region of [html.split('</header>')[0], footer])
+      assert.ok(region.includes('href="https://x.com/jinxinlr"'), path)
     const head = html.split('</head>')[0]
     assert.equal(head.match(/name="google-adsense-account"/g)?.length, 1, path)
     assert.ok(head.includes(`name="google-adsense-account" content="ca-${publisher}"`), path)
@@ -50,9 +64,10 @@ for (const page of pages) {
     assert.equal(x.searchParams.get('url'), url)
     for (const [, href] of html.matchAll(/<a [^>]*href="(\/[^"]*)"/g)) {
       const target = new URL(href, origin).pathname
-      if (locale === 'zh' && !localesFor(page).some((key) => href === pathFor(page, key)))
-        assert.ok(target.startsWith('/zh/'), path + ' links to ' + target)
-      if (target !== path) links.add(target)
+      assert.ok(readRoute(target).valid, path + ' links to ' + target)
+      if (!localesFor(page).some((key) => target === pathFor(page, key)))
+        assert.equal(readRoute(target).locale, locale, path + ' links to ' + target)
+      if (target !== path && readRoute(target).locale === locale) links.add(target)
     }
     const item = sitemap.split('<url>').find((row) => row.startsWith('<loc>' + url + '</loc>'))
     for (const key of [...localesFor(page), 'x-default']) {
@@ -63,7 +78,7 @@ for (const page of pages) {
     }
     const schema = JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1])
     assert.ok(
-      schema['@graph'].some((item) => item['@type'] === 'WebPage' && item.url === url),
+      schema['@graph'].some((item) => [item['@type']].flat().includes('WebPage') && item.url === url),
       path,
     )
     assert.equal(html.match(/<h1\b/g)?.length, 1, path)
@@ -79,7 +94,7 @@ for (const page of pages) {
 }
 assert.deepEqual([...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]).sort(), urls.sort())
 for (const path of links) assert.ok(urls.includes(origin + path), 'Broken link ' + path)
-for (const url of urls) assert.ok(links.has(new URL(url).pathname), 'No links to ' + url)
+for (const url of urls) assert.ok(links.has(new URL(url).pathname), 'No links in the same language to ' + url)
 const image = await readFile('dist/preview.png')
 assert.deepEqual([image.readUInt32BE(16), image.readUInt32BE(20)], [1200, 630])
 console.log('Verified metadata, content and sitemap for ' + urls.length + ' pages.')
