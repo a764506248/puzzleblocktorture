@@ -1,6 +1,8 @@
 import { sitePages } from './site-pages.js'
 import { lessons, topics } from './lessons.js'
 export const origin = 'https://puzzleblocktorture.dpdns.org'
+// Date of the latest update to the shared page content.
+export const contentLastModified = '2026-12-15'
 // Keep crawlers on the reachable deployment until the custom domain serves HTTPS.
 export const socialOrigin = 'https://puzzleblocktorture.764506248.workers.dev'
 export const gameUrl = 'https://aaffffffffff123-lang.github.io/block-puzzle/'

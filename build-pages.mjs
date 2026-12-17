@@ -2,10 +2,10 @@ import { createServer } from 'vite'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { execFileSync } from 'node:child_process'
 import {
   pathFor,
   origin,
+  contentLastModified,
   socialOrigin,
   gameUrl,
   pages,
@@ -24,9 +24,6 @@ const vite = await createServer({
   appType: 'custom',
 })
 const urls = []
-const lastmod = execFileSync('git', ['log', '-1', '--format=%cs', '--', 'src'], {
-  encoding: 'utf8',
-}).trim()
 const sitemapSettings = {
   play: ['daily', '1.0'],
   daily: ['daily', '0.9'],
@@ -173,7 +170,7 @@ try {
         .map(({ canonical, route }) => {
           const [changefreq, priority] = sitemapSettings[route] ||
             (topics.includes(route) ? ['weekly', '0.7'] : ['monthly', '0.6'])
-          return `  <url>\n    <loc>${escape(canonical)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n  </url>`
+          return `  <url>\n    <loc>${escape(canonical)}</loc>\n    <lastmod>${contentLastModified}</lastmod>\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n  </url>`
         })
         .join('\n') +
       '\n</urlset>\n',
