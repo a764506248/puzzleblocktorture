@@ -75,7 +75,7 @@ for (const page of pages) {
         assert.equal(readRoute(target).locale, locale, path + ' links to ' + target)
       if (target !== path && readRoute(target).locale === locale) links.add(target)
     }
-    const item = sitemap.split('<url>').find((row) => row.startsWith('<loc>' + url + '</loc>'))
+    const item = sitemap.split('<url>').find((row) => row.trimStart().startsWith('<loc>' + url + '</loc>'))
     for (const key of [...localesFor(page), 'x-default']) {
       const href = origin + pathFor(page, key === 'x-default' ? 'en' : key)
       const lang = languages[key]?.code || key

@@ -64,7 +64,7 @@ async function handle(req, res) {
   const path = valid ? canonical + (canonical.endsWith('/') ? 'index.html' : '.html') : url.pathname
   if (
     !valid &&
-    !/^\/(assets\/[\w.-]+|blocks\.svg|corner\.svg|present\.svg|preview\.png|sitemap\.(xml|css)|robots\.txt|ads\.txt)$/.test(
+    !/^\/(assets\/[\w.-]+|blocks\.svg|corner\.svg|present\.svg|preview\.png|sitemap\.xml|robots\.txt|ads\.txt)$/.test(
       path,
     )
   )
