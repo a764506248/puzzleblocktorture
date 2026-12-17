@@ -76,11 +76,15 @@ for (const page of pages) {
       if (target !== path && readRoute(target).locale === locale) links.add(target)
     }
     const item = sitemap.split('<url>').find((row) => row.trimStart().startsWith('<loc>' + url + '</loc>'))
+    assert.ok(item, path)
+    assert.match(item, /<lastmod>\d{4}-\d{2}-\d{2}<\/lastmod>/)
+    assert.match(item, /<changefreq>(daily|weekly|monthly)<\/changefreq>/)
+    assert.match(item, /<priority>[01]\.\d<\/priority>/)
     for (const key of [...localesFor(page), 'x-default']) {
       const href = origin + pathFor(page, key === 'x-default' ? 'en' : key)
       const lang = languages[key]?.code || key
       const tag = 'hreflang="' + lang + '" href="' + href + '"'
-      assert.ok(html.includes(tag) && item.includes(tag), path)
+      assert.ok(html.includes(tag), path)
     }
     const schema = JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1])
     assert.ok(

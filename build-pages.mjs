@@ -2,6 +2,7 @@ import { createServer } from 'vite'
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { execFileSync } from 'node:child_process'
 import {
   pathFor,
   origin,
@@ -23,6 +24,16 @@ const vite = await createServer({
   appType: 'custom',
 })
 const urls = []
+const lastmod = execFileSync('git', ['log', '-1', '--format=%cs', '--', 'src'], {
+  encoding: 'utf8',
+}).trim()
+const sitemapSettings = {
+  play: ['daily', '1.0'],
+  daily: ['daily', '0.9'],
+  practice: ['weekly', '0.9'],
+  leaderboard: ['daily', '0.8'],
+  guide: ['weekly', '0.8'],
+}
 const escape = (text) => text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;')
 try {
   const { App } = await vite.ssrLoadModule('/src/main.jsx')
@@ -152,17 +163,18 @@ try {
         .replace('</head>', () => head + '\n</head>')
         .replace('<div id="root"></div>', () => '<div id="root">' + body + '</div>')
       await writeFile('dist' + path + (path.endsWith('/') ? 'index.html' : '.html'), html)
-      urls.push({ canonical, alternates })
+      urls.push({ canonical, route })
     }
   }
   await writeFile(
     'dist/sitemap.xml',
-    '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' +
+    '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
       urls
-        .map(
-          ({ canonical, alternates }) =>
-            `  <url>\n    <loc>${canonical}</loc>\n${alternates.map(([code, href]) => `    <xhtml:link rel="alternate" hreflang="${code}" href="${href}"/>`).join('\n')}\n  </url>`,
-        )
+        .map(({ canonical, route }) => {
+          const [changefreq, priority] = sitemapSettings[route] ||
+            (topics.includes(route) ? ['weekly', '0.7'] : ['monthly', '0.6'])
+          return `  <url>\n    <loc>${escape(canonical)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n  </url>`
+        })
         .join('\n') +
       '\n</urlset>\n',
   )
